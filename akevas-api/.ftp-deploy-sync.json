@@ -1,0 +1,22 @@
+{
+    "exclude": [
+      ".git*",
+      ".github/**",
+      "node_modules",
+      "node_modules/**",
+      "vendor",
+      "vendor/**",
+      "**/vendor/**",
+      "storage",
+      "storage/**",
+      "**/storage/**",
+      ".env",
+      "README.md",
+      "composer.lock",
+      "package-lock.json",
+      ".ftp-deploy-sync.json"
+    ],
+    "delete": false,
+    "dry-run": false
+  }
+  
