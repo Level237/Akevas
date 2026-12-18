@@ -8,10 +8,13 @@
     @php
         $shopName = $shop['shop_key'] ?? $shop['shop_name'] ?? 'Boutique';
         $isPendingActivation = array_key_exists('isSeller', $shop) && (int) $shop['isSeller'] === 0;
-        $shopProfile = $shop['shop_profile'] ?? asset('images/favicon.png');
-        $shopCover = !empty($shop['cover']) && !str_ends_with((string) $shop['cover'], '/storage/')
-            ? $shop['cover']
-            : $shopProfile;
+        $shopProfile = \App\Core\Support\ProductNormalizer::validImageUrl($shop['shop_profile'] ?? null) ?? asset('images/favicon.png');
+
+        // Couverture boutique : priorité à images[0].path (comme current-shop-overview.tsx), puis cover, puis shop_profile
+        $firstGalleryImg = $shop['images'][0]['path'] ?? $shop['images'][0]['image_path'] ?? null;
+        $shopCover = \App\Core\Support\ProductNormalizer::validImageUrl($firstGalleryImg)
+            ?? \App\Core\Support\ProductNormalizer::validImageUrl($shop['cover'] ?? null)
+            ?? $shopProfile;
         $shopProducts = is_array($shop['products'] ?? null) ? $shop['products'] : [];
         $shopCategories = is_array($shop['categories'] ?? null) ? $shop['categories'] : [];
         $rating = (float) ($shop['review_average'] ?? 0);
@@ -67,13 +70,13 @@
         }"
     >
         {{-- 1. Bannière sombre pleine largeur (fidèle à la capture) --}}
-        <section class="relative h-52 w-full overflow-hidden bg-slate-900 sm:h-60">
+        <section class="relative h-52 w-full overflow-hidden bg-slate-900 sm:h-64">
             <img
                 src="{{ $shopCover }}"
-                alt=""
-                class="absolute inset-0 h-full w-full scale-105 object-cover opacity-35"
+                alt="Couverture {{ $shopName }}"
+                class="absolute inset-0 h-full w-full object-cover opacity-50"
             >
-            <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/55 to-black/35"></div>
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent"></div>
 
             <div class="relative z-10 mx-auto flex h-full max-w-[1280px] items-end px-4 pb-7 sm:px-6 lg:px-8">
                 <div class="flex items-end gap-5">

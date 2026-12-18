@@ -3,6 +3,7 @@
 namespace App\Modules\Client\Livewire;
 
 use App\Core\Services\CartSessionService;
+use App\Core\Support\ProductNormalizer;
 use Illuminate\View\View;
 use Livewire\Component;
 
@@ -146,6 +147,17 @@ class ProductConfigurator extends Component
         $this->feedbackMessage = 'Produit ajouté au panier !';
     }
 
+    public function buyNow(CartSessionService $cart)
+    {
+        $this->addToCart($cart);
+
+        if ($this->errorMessage !== null) {
+            return null;
+        }
+
+        return $this->redirect(route('client.checkout'), navigate: true);
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -205,21 +217,23 @@ class ProductConfigurator extends Component
         $variation = $this->activeVariation();
         if ($variation && !empty($variation['images']) && is_array($variation['images'])) {
             foreach ($variation['images'] as $img) {
-                if (is_string($img) && $img !== '') {
-                    $images[] = $img;
+                $valid = ProductNormalizer::validImageUrl(is_array($img) ? ($img['path'] ?? $img['image_path'] ?? null) : $img);
+                if ($valid !== null) {
+                    $images[] = $valid;
                 }
             }
         }
 
-        if (!empty($this->product['product_profile'])) {
-            $images[] = (string) $this->product['product_profile'];
+        $profile = ProductNormalizer::validImageUrl($this->product['product_profile'] ?? null);
+        if ($profile !== null) {
+            $images[] = $profile;
         }
 
         if (!empty($this->product['product_images']) && is_array($this->product['product_images'])) {
             foreach ($this->product['product_images'] as $img) {
-                $path = is_array($img) ? ($img['image_path'] ?? $img['url'] ?? null) : $img;
-                if (is_string($path) && $path !== '') {
-                    $images[] = $path;
+                $valid = ProductNormalizer::validImageUrl(is_array($img) ? ($img['path'] ?? $img['image_path'] ?? $img['url'] ?? null) : $img);
+                if ($valid !== null) {
+                    $images[] = $valid;
                 }
             }
         }

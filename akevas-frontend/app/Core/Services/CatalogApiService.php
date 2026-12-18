@@ -4,6 +4,7 @@ namespace App\Core\Services;
 
 use App\Core\Api\AkevasApiClient;
 use App\Core\Auth\Portal;
+use App\Core\Support\ProductNormalizer;
 use Illuminate\Http\Client\Pool;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -52,7 +53,7 @@ class CatalogApiService
             'genders' => $this->extractPoolList($responses['genders'] ?? null),
             'profileShops' => $this->extractPoolList($responses['profileShops'] ?? null),
             'shops' => $this->extractPoolList($responses['shops'] ?? null),
-            'products' => $this->extractPoolList($responses['products'] ?? null),
+            'products' => ProductNormalizer::normalizeList($this->extractPoolList($responses['products'] ?? null)),
             'categories' => $this->extractPoolList($responses['categories'] ?? null),
         ];
 
@@ -114,7 +115,7 @@ class CatalogApiService
      */
     public function getHomeProducts(): array
     {
-        return $this->cachedList('home.products', 'home/products');
+        return ProductNormalizer::normalizeList($this->cachedList('home.products', 'home/products'));
     }
 
     /**
@@ -156,10 +157,10 @@ class CatalogApiService
             }
 
             if (isset($response->data['data']) && is_array($response->data['data'])) {
-                return $response->data['data'];
+                return ProductNormalizer::normalize($response->data['data']);
             }
 
-            return $response->data;
+            return ProductNormalizer::normalize($response->data);
         });
     }
 
@@ -168,7 +169,7 @@ class CatalogApiService
      */
     public function getSimilarProducts(string $productId): array
     {
-        return $this->cachedList("product.similar.{$productId}", 'similar/products/'.rawurlencode($productId));
+        return ProductNormalizer::normalizeList($this->cachedList("product.similar.{$productId}", 'similar/products/'.rawurlencode($productId)));
     }
 
     public function postProductReview(string $productId, int $rating, string $comment): \App\Core\Api\ApiResponse
@@ -296,6 +297,10 @@ class CatalogApiService
                 } else {
                     $shop = $raw;
                 }
+
+                if (isset($shop['products']) && is_array($shop['products'])) {
+                    $shop['products'] = ProductNormalizer::normalizeList(array_values($shop['products']));
+                }
             }
         }
 
@@ -358,7 +363,7 @@ class CatalogApiService
             'total' => $response->data['total'] ?? count($items),
         ];
 
-        return ['items' => $items, 'meta' => $meta];
+        return ['items' => ProductNormalizer::normalizeList($items), 'meta' => $meta];
     }
 
     /**
@@ -378,7 +383,7 @@ class CatalogApiService
         }
 
         return [
-            'products' => is_array($response->data['products'] ?? null) ? array_values($response->data['products']) : [],
+            'products' => is_array($response->data['products'] ?? null) ? ProductNormalizer::normalizeList(array_values($response->data['products'])) : [],
             'shops' => is_array($response->data['shops'] ?? null) ? array_values($response->data['shops']) : [],
         ];
     }
