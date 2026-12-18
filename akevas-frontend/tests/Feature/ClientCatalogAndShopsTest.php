@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Client\Livewire\ProductCatalog;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 class ClientCatalogAndShopsTest extends TestCase
@@ -38,9 +40,10 @@ class ClientCatalogAndShopsTest extends TestCase
 
         $this->get('http://akevas.test/products?min_price=10000')
             ->assertOk()
-            ->assertSee('Catalogue Produits')
+            ->assertSee('Filtres')
+            ->assertSee('Mode de vente')
             ->assertSee('Sac Cuir Douala')
-            ->assertSee('35 000 FCFA');
+            ->assertSee('35 000 Fcfa');
     }
 
     public function test_category_page_renders_category_and_products(): void
@@ -137,5 +140,44 @@ class ClientCatalogAndShopsTest extends TestCase
             ->assertSee('Écouteurs Sans Fil')
             ->assertSee('12 000 Fcfa')
             ->assertSee('Boutique vérifiée');
+    }
+
+    public function test_product_catalog_infinite_scroll_loads_next_page(): void
+    {
+        Http::fake([
+            '*/all/products*page=2*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'uuid-page-2',
+                        'product_name' => 'Montre Automatique Page 2',
+                        'product_url' => 'montre-page-2',
+                        'product_price' => 45000,
+                        'product_quantity' => 8,
+                        'product_profile' => 'https://api.akevas.com/storage/watch.jpg',
+                    ],
+                ],
+                'meta' => ['current_page' => 2, 'last_page' => 2, 'total' => 2],
+            ]),
+        ]);
+
+        Livewire::test(ProductCatalog::class, [
+            'products' => [
+                [
+                    'id' => 'uuid-page-1',
+                    'product_name' => 'Produit Page 1',
+                    'product_url' => 'produit-page-1',
+                    'product_price' => 15000,
+                    'product_quantity' => 10,
+                    'product_profile' => 'https://api.akevas.com/storage/p1.jpg',
+                ],
+            ],
+            'meta' => ['current_page' => 1, 'last_page' => 2, 'total' => 2],
+            'filters' => ['mode' => 'normal', 'sort' => 'popular'],
+        ])
+            ->assertSee('Produit Page 1')
+            ->call('loadMore')
+            ->assertSet('currentPage', 2)
+            ->assertSee('Montre Automatique Page 2')
+            ->assertSee('Vous avez parcouru tous les produits disponibles');
     }
 }

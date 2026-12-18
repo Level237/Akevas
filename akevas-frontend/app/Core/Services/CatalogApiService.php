@@ -353,7 +353,7 @@ class CatalogApiService
         }
 
         if (array_is_list($response->data)) {
-            return ['items' => $response->data, 'meta' => []];
+            return ['items' => ProductNormalizer::normalizeList($response->data), 'meta' => []];
         }
 
         $items = is_array($response->data['data'] ?? null) ? array_values($response->data['data']) : [];

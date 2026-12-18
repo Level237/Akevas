@@ -6,7 +6,7 @@ class ProductNormalizer
 {
     /**
      * Normalise un produit issu de akevas-api (image, prix, stock) en gérant les produits variables
-     * dont product_profile vaut null ou ".../storage" (vide).
+     * exactement comme normalizeProduct.ts dans akevas-client.
      *
      * @param  array<string, mixed>  $product
      * @return array<string, mixed>
@@ -16,44 +16,25 @@ class ProductNormalizer
         $variations = is_array($product['variations'] ?? null) ? array_values($product['variations']) : [];
         $firstVariation = $variations[0] ?? null;
 
-        // 1. Résolution de l'image principale (ignorer les URLs vides ".../storage" ou ".../storage/")
         $currentProfile = self::validImageUrl($product['product_profile'] ?? null);
-        if ($currentProfile === null) {
-            $fallback = null;
-
-            // Chercher d'abord dans les images de variations
-            foreach ($variations as $var) {
-                if (!empty($var['images']) && is_array($var['images'])) {
-                    foreach ($var['images'] as $img) {
-                        $valid = self::validImageUrl(is_array($img) ? ($img['path'] ?? $img['image_path'] ?? null) : $img);
-                        if ($valid !== null) {
-                            $fallback = $valid;
-                            break 2;
-                        }
-                    }
-                }
-            }
-
-            // Sinon dans product_images
-            if ($fallback === null && !empty($product['product_images']) && is_array($product['product_images'])) {
-                foreach ($product['product_images'] as $img) {
-                    $valid = self::validImageUrl(is_array($img) ? ($img['path'] ?? $img['image_path'] ?? $img['url'] ?? null) : $img);
-                    if ($valid !== null) {
-                        $fallback = $valid;
-                        break;
-                    }
-                }
-            }
-
-            $product['product_profile'] = $fallback ?? asset('images/favicon.png');
-        } else {
-            $product['product_profile'] = $currentProfile;
-        }
-
-        // 2. Normalisation du prix & stock depuis la première variation si vide
         $price = (float) ($product['product_price'] ?? 0);
         $qty = $product['product_quantity'] ?? null;
+        $isVariableMissingBase = $firstVariation !== null && ($currentProfile === null || $price <= 0 || $qty === null);
 
+        // 1. Résolution de l'image principale :
+        // Pour un produit variable, prioriser la première image valide de variation (comme normalizeProduct.ts)
+        $resolvedImage = null;
+        if ($isVariableMissingBase) {
+            $resolvedImage = self::firstVariationImage($variations);
+        }
+
+        if ($resolvedImage === null) {
+            $resolvedImage = $currentProfile ?? self::firstVariationImage($variations) ?? self::firstProductImage($product);
+        }
+
+        $product['product_profile'] = $resolvedImage ?? asset('images/favicon.png');
+
+        // 2. Normalisation du prix & stock depuis la première variation si vide
         if ($firstVariation && ($price <= 0 || $qty === null)) {
             $attrs = is_array($firstVariation['attributes'] ?? null) ? array_values($firstVariation['attributes']) : [];
             $firstAttr = $attrs[0] ?? null;
@@ -101,11 +82,54 @@ class ProductNormalizer
             return null;
         }
 
-        // L'API Laravel retourne parfois "https://api.akevas.com/storage" ou ".../storage/" quand le champ est null
-        if (preg_match('#/storage/?$#', $trimmed)) {
+        // L'API Laravel retourne parfois ".../storage", ".../storage/" ou ".../storage/null" quand le champ est vide
+        if (preg_match('#/storage(?:/(?:null|undefined)?)?$#i', $trimmed)) {
             return null;
         }
 
+        // Si chemin relatif sans domaine, préfixer avec l'URL storage configurée
+        if (!str_starts_with($trimmed, 'http://') && !str_starts_with($trimmed, 'https://') && !str_starts_with($trimmed, '/')) {
+            return rtrim((string) config('akevas.api.storage_url'), '/').'/'.ltrim($trimmed, '/');
+        }
+
         return $trimmed;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $variations
+     */
+    private static function firstVariationImage(array $variations): ?string
+    {
+        foreach ($variations as $var) {
+            if (!empty($var['images']) && is_array($var['images'])) {
+                foreach ($var['images'] as $img) {
+                    $candidate = is_array($img) ? ($img['path'] ?? $img['image_path'] ?? $img['url'] ?? null) : $img;
+                    $valid = self::validImageUrl($candidate);
+                    if ($valid !== null) {
+                        return $valid;
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<string, mixed>  $product
+     */
+    private static function firstProductImage(array $product): ?string
+    {
+        if (!empty($product['product_images']) && is_array($product['product_images'])) {
+            foreach ($product['product_images'] as $img) {
+                $candidate = is_array($img) ? ($img['path'] ?? $img['image_path'] ?? $img['url'] ?? null) : $img;
+                $valid = self::validImageUrl($candidate);
+                if ($valid !== null) {
+                    return $valid;
+                }
+            }
+        }
+
+        return null;
     }
 }

@@ -131,10 +131,18 @@ class AkevasApiClient
             ? ($json['message'] ?? (is_string($json['error'] ?? null) ? $json['error'] : null))
             : null;
 
+        $payload = $response->body();
+        if ($isArray) {
+            // Préserver la structure complète pour les réponses paginées (data + meta/links)
+            $payload = (isset($json['data']) && !isset($json['meta']) && !isset($json['links']))
+                ? $json['data']
+                : $json;
+        }
+
         return new ApiResponse(
             ok: $response->successful(),
             status: $response->status(),
-            data: $isArray ? ($json['data'] ?? $json) : $response->body(),
+            data: $payload,
             message: $message,
             errors: $errors,
         );

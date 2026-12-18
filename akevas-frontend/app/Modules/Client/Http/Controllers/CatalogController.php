@@ -15,19 +15,42 @@ class CatalogController extends Controller
 
     public function products(Request $request): View
     {
-        $filters = [
+        $selectedCategories = array_values(array_filter((array) $request->query('categories', [])));
+        $selectedColors = array_values(array_filter((array) $request->query('colors', [])));
+        $sellerMode = $request->query('mode') === 'wholesale' || $request->boolean('wholesale');
+        $sort = (string) $request->query('sort', 'popular');
+
+        $apiFilters = [
             'min_price' => $request->query('min_price'),
             'max_price' => $request->query('max_price'),
-            'is_wholesale' => $request->boolean('wholesale') ? 1 : null,
+            'gender' => $request->query('gender'),
+            'categories' => !empty($selectedCategories) ? implode(',', $selectedCategories) : null,
+            'colors' => !empty($selectedColors) ? implode(',', $selectedColors) : null,
+            'seller_mode' => $sellerMode ? 1 : null,
             'page' => $request->query('page', 1),
         ];
 
-        $result = $this->catalog->getAllProducts($filters);
+        $result = $this->catalog->getAllProducts($apiFilters);
+        $products = $result['items'];
+
+        if ($sort === 'price_asc') {
+            usort($products, fn ($a, $b) => ((float) ($a['product_price'] ?? 0)) <=> ((float) ($b['product_price'] ?? 0)));
+        } elseif ($sort === 'price_desc') {
+            usort($products, fn ($a, $b) => ((float) ($b['product_price'] ?? 0)) <=> ((float) ($a['product_price'] ?? 0)));
+        }
 
         return view('modules.client.catalog.products', [
-            'products' => $result['items'],
+            'products' => $products,
             'meta' => $result['meta'],
-            'filters' => $filters,
+            'filters' => [
+                'min_price' => $request->query('min_price'),
+                'max_price' => $request->query('max_price'),
+                'gender' => $request->query('gender'),
+                'mode' => $sellerMode ? 'wholesale' : 'normal',
+                'categories' => $selectedCategories,
+                'colors' => $selectedColors,
+                'sort' => $sort,
+            ],
             'genders' => $this->catalog->getGenders(),
             'categories' => $this->catalog->getRootCategories(),
         ]);
