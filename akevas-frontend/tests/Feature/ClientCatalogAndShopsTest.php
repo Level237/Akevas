@@ -95,20 +95,26 @@ class ClientCatalogAndShopsTest extends TestCase
             ]),
             '*/shop/12' => Http::response([
                 'data' => [
-                    'shop_id' => 12,
-                    'shop_name' => 'Kamer Tech',
-                    'shop_description' => 'Accessoires et smartphones',
-                    'town' => 'Yaoundé',
-                    'quarter' => 'Bastos',
-                    'review_average' => 4.9,
-                    'reviewCount' => 15,
-                    'products' => [
-                        [
-                            'id' => 'uuid-30',
-                            'product_name' => 'Écouteurs Sans Fil',
-                            'product_url' => 'ecouteurs-sans-fil',
-                            'product_price' => 12000,
-                            'product_profile' => 'https://api-akevas.akevas.com/storage/ear.jpg',
+                    'id' => 12,
+                    'isSeller' => 1,
+                    'created_at' => '2026-07-01T10:00:00.000000Z',
+                    'shop' => [
+                        'shop_id' => 12,
+                        'shop_name' => 'Kamer Tech',
+                        'shop_key' => 'Kamer Tech',
+                        'shop_description' => 'Accessoires et smartphones',
+                        'town' => 'Yaoundé',
+                        'quarter' => 'Bastos',
+                        'review_average' => 4.9,
+                        'reviewCount' => 15,
+                        'products' => [
+                            [
+                                'id' => 'uuid-30',
+                                'product_name' => 'Écouteurs Sans Fil',
+                                'product_url' => 'ecouteurs-sans-fil',
+                                'product_price' => 12000,
+                                'product_profile' => 'https://api-akevas.akevas.com/storage/ear.jpg',
+                            ],
                         ],
                     ],
                 ],

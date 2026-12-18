@@ -6,7 +6,8 @@
 
 @section('content')
     @php
-        $shopName = $shop['shop_name'] ?? $shop['shop_key'] ?? 'Boutique';
+        $shopName = $shop['shop_key'] ?? $shop['shop_name'] ?? 'Boutique';
+        $isPendingActivation = array_key_exists('isSeller', $shop) && (int) $shop['isSeller'] === 0;
         $shopProfile = $shop['shop_profile'] ?? asset('images/favicon.png');
         $shopCover = !empty($shop['cover']) && !str_ends_with((string) $shop['cover'], '/storage/')
             ? $shop['cover']
@@ -39,6 +40,17 @@
         }
     @endphp
 
+    @if($isPendingActivation)
+        <div class="mx-auto flex max-w-lg flex-col items-center justify-center px-4 py-20 text-center">
+            <h1 class="text-xl font-bold text-slate-900">Boutique en attente d'activation</h1>
+            <p class="mt-2 text-sm text-slate-500">
+                Cette boutique n'est pas encore disponible. Elle est en cours de validation par notre équipe.
+            </p>
+            <a href="{{ route('client.shops.index') }}" wire:navigate class="mt-6 rounded-xl bg-[#ed7e0f] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#d66a00]">
+                Voir les autres boutiques
+            </a>
+        </div>
+    @else
     <div
         class="min-h-screen bg-[#F8F9FC]"
         x-data="{
@@ -399,4 +411,5 @@
             </div>
         </div>
     </div>
+    @endif
 @endsection

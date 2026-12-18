@@ -284,7 +284,18 @@ class CatalogApiService
         if ($shopRes instanceof \Illuminate\Http\Client\Response && $shopRes->successful()) {
             $json = $shopRes->json();
             if (is_array($json)) {
-                $shop = is_array($json['data'] ?? null) ? $json['data'] : $json;
+                $raw = is_array($json['data'] ?? null) ? $json['data'] : $json;
+
+                // GET /api/shop/{id} retourne un SellerResource avec les données boutique sous la clé imbriquée `shop`
+                if (isset($raw['shop']) && is_array($raw['shop'])) {
+                    $shop = array_merge([
+                        'seller_id' => $raw['id'] ?? null,
+                        'isSeller' => $raw['isSeller'] ?? 1,
+                        'created_at' => $raw['created_at'] ?? null,
+                    ], $raw['shop']);
+                } else {
+                    $shop = $raw;
+                }
             }
         }
 
