@@ -23,6 +23,7 @@ return [
         'storage_url' => rtrim((string) env('AKEVAS_API_STORAGE_URL', 'http://127.0.0.1:8001/storage'), '/'),
         'timeout' => (int) env('AKEVAS_API_TIMEOUT', 15),
         'connect_timeout' => (int) env('AKEVAS_API_CONNECT_TIMEOUT', 5),
+        'verify_ssl' => filter_var(env('AKEVAS_API_VERIFY_SSL', true), FILTER_VALIDATE_BOOLEAN),
     ],
 
     /*

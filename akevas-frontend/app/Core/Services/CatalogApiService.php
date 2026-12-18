@@ -232,24 +232,29 @@ class CatalogApiService
      */
     private function cachedList(string $cacheKey, string $endpoint): array
     {
-        $ttl = (int) config('akevas.cache.catalog_ttl', 120);
+        $fullKey = "akevas.bff.{$cacheKey}";
+        $cached = Cache::get($fullKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
 
-        return Cache::remember("akevas.bff.{$cacheKey}", $ttl, function () use ($endpoint): array {
-            $response = $this->api->get($endpoint);
-
-            if ($response->failed() || !is_array($response->data)) {
-                return [];
-            }
-
-            if (array_is_list($response->data)) {
-                return $response->data;
-            }
-
-            if (isset($response->data['data']) && is_array($response->data['data'])) {
-                return array_values($response->data['data']);
-            }
-
+        $response = $this->api->get($endpoint);
+        if ($response->failed() || !is_array($response->data)) {
+            // Ne jamais mettre en cache une réponse API en erreur
             return [];
-        });
+        }
+
+        $items = [];
+        if (array_is_list($response->data)) {
+            $items = $response->data;
+        } elseif (isset($response->data['data']) && is_array($response->data['data'])) {
+            $items = array_values($response->data['data']);
+        }
+
+        if (!empty($items)) {
+            Cache::put($fullKey, $items, (int) config('akevas.cache.catalog_ttl', 120));
+        }
+
+        return $items;
     }
 }

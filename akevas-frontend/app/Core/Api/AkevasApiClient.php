@@ -72,6 +72,7 @@ class AkevasApiClient
     private function buildRequest(): PendingRequest
     {
         $request = Http::acceptJson()
+            ->withOptions(['verify' => (bool) config('akevas.api.verify_ssl', true)])
             ->timeout((int) config('akevas.api.timeout', 15))
             ->connectTimeout((int) config('akevas.api.connect_timeout', 5));
 
