@@ -24,7 +24,7 @@
     @endif
 
     {{-- 1. Hero 2 colonnes (Slider + Carte Marketplace) --}}
-    @include('modules.client.partials.hero', ['profileShops' => $profileShops])
+    @include('modules.client.partials.hero', ['profileShops' => $profileShops, 'shops' => $shops])
 
     {{-- 2. Boutiques en vedette --}}
     @include('modules.client.partials.featured-shops', ['shops' => $shops])

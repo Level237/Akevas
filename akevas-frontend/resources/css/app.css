@@ -13,6 +13,10 @@
     --color-surface: #f8f9fc;
 }
 
+[x-cloak] {
+    display: none !important;
+}
+
 /* Masquer la scrollbar horizontale sur les carrousels tout en gardant le scroll tactile */
 .no-scrollbar::-webkit-scrollbar {
     display: none;

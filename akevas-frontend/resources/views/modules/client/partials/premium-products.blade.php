@@ -81,12 +81,13 @@
                         }
                     @endphp
                     <div class="group flex w-[220px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl bg-white shadow-sm transition duration-300 hover:shadow-xl sm:w-[260px]">
-                        <a href="{{ route('client.products.show', ['productUrl' => $productUrl]) }}" class="relative block h-[180px] overflow-hidden bg-slate-50 sm:h-[200px]">
+                        <a href="{{ route('client.products.show', ['productUrl' => $productUrl]) }}" wire:navigate class="relative block h-[180px] overflow-hidden bg-slate-50 sm:h-[200px]">
                             <img
                                 src="{{ $productImage }}"
                                 alt="{{ $productName }}"
                                 class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
                                 loading="lazy"
+                                decoding="async"
                             >
 
                             {{-- Note en haut à gauche --}}
@@ -103,7 +104,7 @@
 
                             {{-- Pastilles couleur en bas au centre --}}
                             @if(!empty($swatches))
-                                <div class="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1.5 shadow-xs backdrop-blur-xs">
+                                <div class="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1.5 shadow-xs">
                                     @foreach($swatches as $hex => $colorName)
                                         <span
                                             title="{{ $colorName }}"

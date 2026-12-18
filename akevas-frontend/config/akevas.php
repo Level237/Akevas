@@ -32,7 +32,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'cache' => [
-        'catalog_ttl' => (int) env('AKEVAS_CACHE_CATALOG_TTL', 120),
+        'catalog_ttl' => (int) env('AKEVAS_CACHE_CATALOG_TTL', 300),
         'geo_ttl' => (int) env('AKEVAS_CACHE_GEO_TTL', 3600),
     ],
 ];

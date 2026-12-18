@@ -47,13 +47,15 @@ class ShopController extends Controller
 
     public function show(string $id): View
     {
-        $shop = $this->catalog->getShopDetail($id);
-        if (!$shop) {
+        $bundle = $this->catalog->getShopPageBundle($id);
+        if (!$bundle['shop']) {
             abort(404, 'Boutique introuvable.');
         }
 
         return view('modules.client.shops.show', [
-            'shop' => $shop,
+            'shop' => $bundle['shop'],
+            'reviews' => $bundle['reviews'],
+            'salesCount' => $bundle['salesCount'],
             'genders' => $this->catalog->getGenders(),
             'categories' => $this->catalog->getRootCategories(),
         ]);

@@ -27,9 +27,7 @@ class ClientHomepageTest extends TestCase
                 ],
             ]),
             '*/get/profile/shop' => Http::response([
-                'data' => [
-                    ['url' => '10', 'profile' => 'https://api-akevas.akevas.com/storage/shop1.jpg'],
-                ],
+                ['id' => 10, 'shop_profile' => 'https://api.akevas.com/storage/shop-slider-1.jpg'],
             ]),
             '*/home/shops' => Http::response([
                 'data' => [

@@ -14,12 +14,6 @@ class HomeController extends Controller
 
     public function index(): View
     {
-        return view('modules.client.home', [
-            'genders' => $this->catalog->getGenders(),
-            'profileShops' => $this->catalog->getProfileShops(),
-            'shops' => $this->catalog->getHomeShops(),
-            'products' => $this->catalog->getHomeProducts(),
-            'categories' => $this->catalog->getRootCategories(),
-        ]);
+        return view('modules.client.home', $this->catalog->getHomepageBundle());
     }
 }

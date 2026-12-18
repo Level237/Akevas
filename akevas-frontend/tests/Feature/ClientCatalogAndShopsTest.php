@@ -30,6 +30,8 @@ class ClientCatalogAndShopsTest extends TestCase
                     ],
                 ],
             ]),
+            '*/list/reviews/shop/12' => Http::response(['data' => []]),
+            '*/get/sales/12' => Http::response('42'),
             '*/all/genders' => Http::response(['data' => []]),
             '*/categories/with-parent-id-null' => Http::response(['data' => []]),
         ]);
@@ -63,6 +65,8 @@ class ClientCatalogAndShopsTest extends TestCase
                     ],
                 ],
             ]),
+            '*/list/reviews/shop/12' => Http::response(['data' => []]),
+            '*/get/sales/12' => Http::response('42'),
             '*/all/genders' => Http::response(['data' => []]),
             '*/categories/with-parent-id-null' => Http::response(['data' => []]),
         ]);
@@ -109,6 +113,8 @@ class ClientCatalogAndShopsTest extends TestCase
                     ],
                 ],
             ]),
+            '*/list/reviews/shop/12' => Http::response(['data' => []]),
+            '*/get/sales/12' => Http::response('42'),
             '*/all/genders' => Http::response(['data' => []]),
             '*/categories/with-parent-id-null' => Http::response(['data' => []]),
         ]);
@@ -123,6 +129,7 @@ class ClientCatalogAndShopsTest extends TestCase
             ->assertSee('Kamer Tech')
             ->assertSee('Bastos')
             ->assertSee('Écouteurs Sans Fil')
-            ->assertSee('12 000 FCFA');
+            ->assertSee('12 000 Fcfa')
+            ->assertSee('Boutique vérifiée');
     }
 }

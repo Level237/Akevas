@@ -2,6 +2,8 @@
     $sellerUrl = 'https://' . config('akevas.domains.seller');
     $deliveryUrl = 'https://' . config('akevas.domains.delivery');
 
+    $heroShops = !empty($profileShops ?? []) ? $profileShops : ($shops ?? []);
+
     $slides = [
         [
             'badge' => 'Vendeur',
@@ -72,16 +74,21 @@
                     <p class="mt-2 text-sm text-white/85">{{ $slide['description'] }}</p>
                 </div>
 
-                @if($slide['type'] === 'marketplace' && !empty($profileShops))
-                    <div class="grid grid-cols-2 gap-2.5 my-4">
-                        @foreach(array_slice($profileShops, 0, 4) as $shopTile)
-                            <a href="{{ url('/shop/' . ($shopTile['url'] ?? $shopTile['id'] ?? '')) }}" class="aspect-[4/3] overflow-hidden rounded-xl bg-white/10">
-                                <img src="{{ $shopTile['profile'] ?? asset('images/favicon.png') }}" alt="Boutique" class="h-full w-full object-cover" loading="lazy">
+                @if(!empty($heroShops))
+                    <div class="my-4 grid grid-cols-2 gap-2.5">
+                        @foreach(array_slice($heroShops, 0, 4) as $shopTile)
+                            @php
+                                $tileId = $shopTile['id'] ?? $shopTile['shop_id'] ?? $shopTile['url'] ?? '';
+                                $tileImg = $shopTile['shop_profile'] ?? $shopTile['profile'] ?? asset('images/favicon.png');
+                                $tileName = $shopTile['shop_name'] ?? 'Boutique Akevas';
+                            @endphp
+                            <a href="{{ route('client.shops.show', ['id' => $tileId]) }}" wire:navigate class="aspect-[4/3] overflow-hidden rounded-xl bg-white/10 shadow">
+                                <img src="{{ $tileImg }}" alt="{{ $tileName }}" class="h-full w-full object-cover" loading="lazy">
                             </a>
                         @endforeach
                     </div>
                 @else
-                    <div class="flex flex-1 items-center justify-center overflow-hidden my-2">
+                    <div class="my-2 flex flex-1 items-center justify-center overflow-hidden">
                         <img src="{{ $slide['image'] }}" alt="{{ $slide['title'] }}" class="max-h-48 w-auto object-contain">
                     </div>
                 @endif
@@ -142,19 +149,27 @@
                                 </a>
                             </div>
                             <div class="flex h-full w-1/2 items-center justify-center pr-6">
-                                @if(!empty($profileShops))
+                                @if(!empty($heroShops))
                                     <div class="grid grid-cols-3 gap-3 p-4">
-                                        @foreach(array_slice($profileShops, 0, 6) as $shopTile)
+                                        @foreach(array_slice($heroShops, 0, 6) as $shopTile)
+                                            @php
+                                                $tileId = $shopTile['id'] ?? $shopTile['shop_id'] ?? $shopTile['url'] ?? '';
+                                                $tileImg = $shopTile['shop_profile'] ?? $shopTile['profile'] ?? asset('images/favicon.png');
+                                                $tileName = $shopTile['shop_name'] ?? 'Boutique Akevas';
+                                            @endphp
                                             <a
-                                                href="{{ url('/shop/' . ($shopTile['url'] ?? $shopTile['id'] ?? '')) }}"
-                                                class="aspect-square overflow-hidden rounded-xl shadow-md"
+                                                href="{{ route('client.shops.show', ['id' => $tileId]) }}"
+                                                wire:navigate
+                                                title="{{ $tileName }}"
+                                                class="group/tile relative aspect-square overflow-hidden rounded-xl bg-white/10 shadow-md ring-1 ring-white/20"
                                             >
                                                 <img
-                                                    src="{{ $shopTile['profile'] ?? asset('images/favicon.png') }}"
-                                                    alt="Boutique"
-                                                    class="h-full w-full object-cover transition duration-300 hover:scale-110"
+                                                    src="{{ $tileImg }}"
+                                                    alt="{{ $tileName }}"
+                                                    class="h-full w-full object-cover transition duration-300 group-hover/tile:scale-110"
                                                     loading="lazy"
                                                 >
+                                                <div class="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-0 transition-opacity duration-300 group-hover/tile:opacity-100"></div>
                                             </a>
                                         @endforeach
                                     </div>

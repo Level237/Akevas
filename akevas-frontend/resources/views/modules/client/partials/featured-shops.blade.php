@@ -52,6 +52,7 @@
                     @endphp
                     <a
                         href="{{ route('client.shops.show', ['id' => $shopId]) }}"
+                        wire:navigate
                         class="group relative h-[260px] w-[240px] shrink-0 snap-start overflow-hidden rounded-2xl bg-black shadow-lg sm:h-[350px] sm:w-[300px]"
                     >
                         {{-- Image plein cadre --}}
@@ -60,6 +61,7 @@
                             alt="{{ $shopName }}"
                             class="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
                             loading="lazy"
+                            decoding="async"
                         >
 
                         {{-- Dégradé sombre --}}
@@ -83,9 +85,9 @@
                                 @endif
                             </div>
 
-                            {{-- 2 tuiles glassmorphism (desktop) --}}
+                            {{-- 2 tuiles sombres semi-transparentes (sans backdrop-blur coûteux en scroll GPU) --}}
                             <div class="hidden grid-cols-2 gap-3 sm:grid">
-                                <div class="rounded-lg bg-white/10 p-2.5 backdrop-blur-md">
+                                <div class="rounded-lg border border-white/10 bg-black/45 p-2.5">
                                     <div class="flex items-center gap-1.5">
                                         <span class="text-sm text-yellow-400">★</span>
                                         <span class="text-sm font-semibold text-white">
@@ -95,7 +97,7 @@
                                     <p class="mt-0.5 text-[11px] text-gray-300">Note moyenne</p>
                                 </div>
 
-                                <div class="rounded-lg bg-white/10 p-2.5 backdrop-blur-md">
+                                <div class="rounded-lg border border-white/10 bg-black/45 p-2.5">
                                     <div class="flex items-center gap-1.5">
                                         <svg class="h-4 w-4 text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" />

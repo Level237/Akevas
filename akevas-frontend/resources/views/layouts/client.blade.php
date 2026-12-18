@@ -50,7 +50,7 @@
             {{-- Ligne 1 : Logo | Barre de recherche | FEMME HOMME ENFANT | Compte | Panier --}}
             <div class="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
                 {{-- Logo Akevas (composant SVG + wordmark net) --}}
-                <a href="{{ route('client.home') }}" class="flex shrink-0 items-center" aria-label="Akevas Accueil">
+                <a href="{{ route('client.home') }}" wire:navigate class="flex shrink-0 items-center" aria-label="Akevas Accueil">
                     <x-brand.logo size="md" />
                 </a>
 
@@ -65,6 +65,7 @@
                         @foreach($navGenders as $gender)
                             <a
                                 href="{{ url('/gender/' . ($gender['id'] ?? '')) }}"
+                                wire:navigate
                                 class="text-xs font-semibold uppercase tracking-wider text-slate-800 transition hover:text-[#ed7e0f]"
                             >
                                 {{ $gender['gender_name'] ?? $gender['name'] ?? '' }}
@@ -148,6 +149,7 @@
                         @foreach($navCategories as $category)
                             <a
                                 href="{{ url('/c/' . ($category['category_url'] ?? $category['id'] ?? '')) }}"
+                                wire:navigate
                                 class="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-slate-700 transition hover:text-[#ed7e0f]"
                             >
                                 <span>{{ $category['category_name'] ?? $category['name'] ?? '' }}</span>
