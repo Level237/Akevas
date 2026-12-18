@@ -2,8 +2,22 @@
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../../resources/views/**/*.blade.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Ubuntu', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+    --color-brand-orange: #ed7e0f;
+    --color-brand-orange-dark: #d66a00;
+    --color-brand-burgundy: #6e0a13;
+    --color-brand-burgundy-dark: #52070e;
+    --color-surface: #f8f9fc;
+}
+
+/* Masquer la scrollbar horizontale sur les carrousels tout en gardant le scroll tactile */
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
 }

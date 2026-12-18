@@ -1,0 +1,128 @@
+<?php
+
+namespace Tests\Feature;
+
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class ClientCatalogAndShopsTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        Cache::flush();
+    }
+
+    public function test_products_catalog_page_renders_products(): void
+    {
+        Http::fake([
+            '*/all/products*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'uuid-10',
+                        'product_name' => 'Sac Cuir Douala',
+                        'product_url' => 'sac-cuir-douala',
+                        'product_price' => 35000,
+                        'product_profile' => 'https://api-akevas.akevas.com/storage/sac.jpg',
+                        'shop_name' => 'Atelier Mode',
+                    ],
+                ],
+            ]),
+            '*/all/genders' => Http::response(['data' => []]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+        ]);
+
+        $this->get('http://akevas.test/products?min_price=10000')
+            ->assertOk()
+            ->assertSee('Catalogue Produits')
+            ->assertSee('Sac Cuir Douala')
+            ->assertSee('35 000 FCFA');
+    }
+
+    public function test_category_page_renders_category_and_products(): void
+    {
+        Http::fake([
+            '*/category/by-url/chaussures' => Http::response([
+                'data' => [
+                    'id' => 5,
+                    'category_name' => 'Chaussures',
+                    'category_url' => 'chaussures',
+                    'description' => 'Toutes les paires tendance',
+                ],
+            ]),
+            '*/product/by-category/chaussures*' => Http::response([
+                'data' => [
+                    [
+                        'id' => 'uuid-20',
+                        'product_name' => 'Mocassins Classiques',
+                        'product_url' => 'mocassins-classiques',
+                        'product_price' => 18000,
+                        'product_profile' => 'https://api-akevas.akevas.com/storage/moc.jpg',
+                    ],
+                ],
+            ]),
+            '*/all/genders' => Http::response(['data' => []]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+        ]);
+
+        $this->get('http://akevas.test/c/chaussures')
+            ->assertOk()
+            ->assertSee('Chaussures')
+            ->assertSee('Mocassins Classiques')
+            ->assertSee('18 000 FCFA');
+    }
+
+    public function test_shops_list_and_shop_detail_render_correctly(): void
+    {
+        Http::fake([
+            '*/all/shops' => Http::response([
+                'data' => [
+                    [
+                        'shop_id' => 12,
+                        'shop_name' => 'Kamer Tech',
+                        'shop_description' => 'Accessoires et smartphones',
+                        'town' => 'Yaoundé',
+                        'products_count' => 24,
+                        'review_average' => 4.9,
+                    ],
+                ],
+            ]),
+            '*/shop/12' => Http::response([
+                'data' => [
+                    'shop_id' => 12,
+                    'shop_name' => 'Kamer Tech',
+                    'shop_description' => 'Accessoires et smartphones',
+                    'town' => 'Yaoundé',
+                    'quarter' => 'Bastos',
+                    'review_average' => 4.9,
+                    'reviewCount' => 15,
+                    'products' => [
+                        [
+                            'id' => 'uuid-30',
+                            'product_name' => 'Écouteurs Sans Fil',
+                            'product_url' => 'ecouteurs-sans-fil',
+                            'product_price' => 12000,
+                            'product_profile' => 'https://api-akevas.akevas.com/storage/ear.jpg',
+                        ],
+                    ],
+                ],
+            ]),
+            '*/all/genders' => Http::response(['data' => []]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+        ]);
+
+        $this->get('http://akevas.test/shops')
+            ->assertOk()
+            ->assertSee('Kamer Tech')
+            ->assertSee('Yaoundé');
+
+        $this->get('http://akevas.test/shop/12')
+            ->assertOk()
+            ->assertSee('Kamer Tech')
+            ->assertSee('Bastos')
+            ->assertSee('Écouteurs Sans Fil')
+            ->assertSee('12 000 FCFA');
+    }
+}

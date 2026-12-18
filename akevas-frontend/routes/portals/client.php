@@ -1,0 +1,53 @@
+<?php
+
+use App\Core\Http\Controllers\PortalAuthController;
+use App\Modules\Client\Http\Controllers\AccountController;
+use App\Modules\Client\Http\Controllers\CartController;
+use App\Modules\Client\Http\Controllers\CatalogController;
+use App\Modules\Client\Http\Controllers\CheckoutController;
+use App\Modules\Client\Http\Controllers\ClientAuthController;
+use App\Modules\Client\Http\Controllers\HomeController;
+use App\Modules\Client\Http\Controllers\ProductController;
+use App\Modules\Client\Http\Controllers\ShopController;
+use Illuminate\Support\Facades\Route;
+
+Route::domain(config('akevas.domains.client'))
+    ->middleware(['portal.context:client'])
+    ->name('client.')
+    ->group(function (): void {
+        // Vitrine publique (SEO natif)
+        Route::get('/', [HomeController::class, 'index'])->name('home');
+        Route::get('/products', [CatalogController::class, 'products'])->name('products.index');
+        Route::get('/produit/{productUrl}', [ProductController::class, 'show'])->name('products.show');
+        Route::get('/c/{url}', [CatalogController::class, 'category'])->name('categories.show');
+        Route::get('/gender/{id}', [CatalogController::class, 'gender'])->name('gender.show');
+        Route::get('/shops', [ShopController::class, 'index'])->name('shops.index');
+        Route::get('/shop/{id}', [ShopController::class, 'show'])->name('shops.show');
+        Route::get('/cart', [CartController::class, 'index'])->name('cart');
+
+        // Authentification, Inscription & Mot de passe oublié OTP
+        Route::middleware('portal.guest:client')->group(function (): void {
+            Route::get('/login', [PortalAuthController::class, 'showLogin'])->name('login');
+            Route::post('/login', [PortalAuthController::class, 'login'])->name('login.submit');
+            Route::get('/register', [ClientAuthController::class, 'showRegister'])->name('register');
+            Route::post('/register', [ClientAuthController::class, 'register'])->name('register.submit');
+            Route::get('/forgot-password', [ClientAuthController::class, 'showForgotPassword'])->name('password.forgot');
+            Route::post('/forgot-password', [ClientAuthController::class, 'sendOtp'])->name('password.forgot.submit');
+            Route::get('/verify-otp', [ClientAuthController::class, 'showVerifyOtp'])->name('password.verify.form');
+            Route::post('/verify-otp', [ClientAuthController::class, 'verifyOtp'])->name('password.verify.submit');
+            Route::get('/reset-password', [ClientAuthController::class, 'showResetPassword'])->name('password.reset.form');
+            Route::post('/reset-password', [ClientAuthController::class, 'resetPassword'])->name('password.reset.submit');
+        });
+
+        // Espace client connecté
+        Route::middleware('portal.auth:client')->group(function (): void {
+            Route::get('/account', [AccountController::class, 'index'])->name('account');
+            Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
+            Route::get('/orders/{id}', [AccountController::class, 'showOrder'])->name('orders.show');
+            Route::get('/profile', [AccountController::class, 'profile'])->name('profile');
+            Route::post('/profile', [AccountController::class, 'updateProfile'])->name('profile.update');
+            Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
+            Route::post('/produit/{productId}/review', [ProductController::class, 'storeReview'])->name('products.review');
+            Route::post('/logout', [PortalAuthController::class, 'logout'])->name('logout');
+        });
+    });
