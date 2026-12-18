@@ -378,13 +378,13 @@
                                                 <span class="text-sm font-bold text-slate-900 sm:text-base">
                                                     {{ $displayPrice > 0 ? number_format($displayPrice, 0, ',', ' ') . ' Fcfa' : 'Voir prix' }}
                                                 </span>
-                                                <a
-                                                    href="{{ route('client.products.show', ['productUrl' => $pUrl]) }}"
-                                                    wire:navigate
+                                                <button
+                                                    type="button"
+                                                    x-on:click="Livewire.dispatch('quick-add-to-cart', { product: @js($product) })"
                                                     class="shrink-0 rounded-lg bg-[#ed7e0f] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#d66a00]"
                                                 >
                                                     Ajouter au panier
-                                                </a>
+                                                </button>
                                             </div>
                                         </div>
                                     </div>

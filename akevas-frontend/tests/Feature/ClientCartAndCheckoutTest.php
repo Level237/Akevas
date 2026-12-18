@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Core\Services\CartSessionService;
 use App\Modules\Client\Livewire\CartPage;
 use App\Modules\Client\Livewire\CheckoutFlow;
+use App\Modules\Client\Livewire\QuickAddToCartModal;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -94,5 +95,51 @@ class ClientCartAndCheckoutTest extends TestCase
             ->assertSee('COOLPAY-REF-999');
 
         $this->assertSame(0, app(CartSessionService::class)->totalQuantity());
+    }
+
+    public function test_quick_add_modal_opens_for_variable_product_and_adds_selected_variation(): void
+    {
+        $variableProduct = [
+            'id' => 'uuid-bag-1',
+            'product_name' => 'Ensemble de 3 sacs à main',
+            'product_url' => 'ensemble-3-sacs',
+            'product_profile' => 'https://api.akevas.com/storage',
+            'variations' => [
+                [
+                    'id' => 50,
+                    'color' => ['id' => 1, 'name' => 'rouge', 'hex' => '#ef4444'],
+                    'images' => ['https://api.akevas.com/storage/bag-red.jpg'],
+                    'isColorOnly' => true,
+                    'quantity' => 10,
+                    'price' => 25000,
+                ],
+                [
+                    'id' => 51,
+                    'color' => ['id' => 2, 'name' => 'noir', 'hex' => '#000000'],
+                    'images' => ['https://api.akevas.com/storage/bag-black.jpg'],
+                    'isColorOnly' => true,
+                    'quantity' => 7,
+                    'price' => 26000,
+                ],
+            ],
+        ];
+
+        Livewire::test(QuickAddToCartModal::class)
+            ->dispatch('quick-add-to-cart', product: $variableProduct)
+            ->assertSet('open', true)
+            ->assertSee('Ensemble de 3 sacs à main')
+            ->assertSee('Couleur sélectionnée:')
+            ->assertSee('rouge')
+            ->call('selectVariation', 1)
+            ->assertSee('noir')
+            ->assertSee('26 000 FCFA')
+            ->call('confirmAdd')
+            ->assertSet('open', false)
+            ->assertDispatched('cart-updated')
+            ->assertSee('Produit ajouté au panier !');
+
+        $cart = app(CartSessionService::class);
+        $this->assertSame(1, $cart->totalQuantity());
+        $this->assertSame(26000.0, $cart->subtotal());
     }
 }

@@ -65,7 +65,9 @@ class CartSessionService
                 'product_variation_id' => $item['product_variation_id'] ?? null,
                 'attribute_variation_id' => $item['attribute_variation_id'] ?? null,
                 'color_name' => $item['color_name'] ?? null,
+                'color_hex' => $item['color_hex'] ?? null,
                 'attribute_label' => $item['attribute_label'] ?? null,
+                'residence' => $item['residence'] ?? null,
                 'unit_price' => (float) ($item['unit_price'] ?? 0),
                 'quantity' => $quantity,
             ];

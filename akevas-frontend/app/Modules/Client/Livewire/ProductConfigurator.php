@@ -138,7 +138,9 @@ class ProductConfigurator extends Component
             'product_variation_id' => $variation['id'] ?? null,
             'attribute_variation_id' => $attribute['id'] ?? null,
             'color_name' => $variation['color']['name'] ?? null,
+            'color_hex' => $variation['color']['hex'] ?? null,
             'attribute_label' => $attribute['label'] ?? $attribute['value'] ?? null,
+            'residence' => $this->product['residence'] ?? ($this->product['shop_residence'] ?? null),
             'unit_price' => $this->effectiveUnitPrice(),
             'quantity' => $this->quantity,
         ]);

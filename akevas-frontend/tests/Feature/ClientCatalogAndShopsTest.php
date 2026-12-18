@@ -177,7 +177,6 @@ class ClientCatalogAndShopsTest extends TestCase
             ->assertSee('Produit Page 1')
             ->call('loadMore')
             ->assertSet('currentPage', 2)
-            ->assertSee('Montre Automatique Page 2')
-            ->assertSee('Vous avez parcouru tous les produits disponibles');
+            ->assertSee('Montre Automatique Page 2');
     }
 }

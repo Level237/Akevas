@@ -194,6 +194,9 @@
             @yield('content')
         </main>
 
+        {{-- Modale globale d'ajout rapide au panier (produits variés) --}}
+        @livewire(\App\Modules\Client\Livewire\QuickAddToCartModal::class)
+
         {{-- Bouton d'aide flottant (bas droite, fidèle à la maquette) --}}
         <a
             href="{{ url('/contact') }}"
