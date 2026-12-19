@@ -27,17 +27,17 @@
             ];
     @endphp
 
-    <div class="flex min-h-screen flex-col bg-[#F8F9FC]" x-data="{ drawerOpen: false }">
+    <div class="flex min-h-screen flex-col bg-[#F8F9FC]" x-data="{ searchOpen: false }">
         {{-- 1. TopBar bordeaux (masquée si utilisateur connecté) --}}
         @if(!$portalAuthenticated)
-            <div class="bg-[#6e0a13] px-4 py-2.5 text-white">
-                <div class="mx-auto flex max-w-[1440px] flex-wrap items-center justify-center gap-3 text-center">
-                    <span class="text-xs font-bold uppercase tracking-wide sm:text-sm">
+            <div class="bg-[#6e0a13] px-3.5 py-2.5 text-white sm:px-4">
+                <div class="mx-auto flex max-w-[1440px] items-center justify-between gap-3 text-left md:justify-center md:text-center">
+                    <span class="text-[11px] font-bold uppercase leading-tight tracking-wide sm:text-sm">
                         DEVENEZ VENDEUR SUR AKEVAS
                     </span>
                     <a
                         href="{{ $sellerBaseUrl }}"
-                        class="inline-flex items-center rounded-md bg-[#ed7e0f] px-4 py-1.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#d66a00] sm:text-sm"
+                        class="inline-flex shrink-0 items-center rounded-md bg-[#ed7e0f] px-3.5 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[#d66a00] sm:px-4 sm:py-1.5 sm:text-sm"
                     >
                         Créer votre boutique
                     </a>
@@ -45,10 +45,63 @@
             </div>
         @endif
 
-        {{-- 2. Header principal (2 lignes fidèles à la maquette) --}}
+        {{-- 2. Header principal --}}
         <header class="sticky top-0 z-40 bg-white shadow-[0_1px_0_0_rgba(15,23,42,0.06)]">
-            {{-- Ligne 1 : Logo | Barre de recherche | FEMME HOMME ENFANT | Compte | Panier --}}
-            <div class="mx-auto flex h-[72px] max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-6 lg:px-8">
+            {{-- Header Mobile (< md) : Hamburger gauche | Logo centré | Loupe, Compte, Panier droite --}}
+            <div class="relative flex h-[64px] items-center justify-between px-4 md:hidden">
+                <button
+                    type="button"
+                    @click="Livewire.dispatch('open-category-menu')"
+                    class="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-900 transition hover:bg-slate-100"
+                    aria-label="Menu"
+                >
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+                    </svg>
+                </button>
+
+                <a
+                    href="{{ route('client.home') }}"
+                    wire:navigate
+                    class="absolute left-1/2 flex -translate-x-1/2 items-center"
+                    aria-label="Akevas Accueil"
+                >
+                    <x-brand.logo size="sm" />
+                </a>
+
+                <div class="flex items-center gap-1.5">
+                    <button
+                        type="button"
+                        @click="searchOpen = !searchOpen"
+                        class="inline-flex items-center justify-center rounded-full p-2 text-slate-800 transition hover:bg-slate-100 hover:text-[#ed7e0f]"
+                        aria-label="Rechercher"
+                    >
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
+                        </svg>
+                    </button>
+
+                    <a
+                        href="{{ $portalAuthenticated ? route('client.account') : route('client.login') }}"
+                        class="inline-flex items-center justify-center rounded-full p-2 text-slate-800 transition hover:bg-slate-100 hover:text-[#ed7e0f]"
+                        aria-label="{{ $portalAuthenticated ? 'Mon compte' : 'Connexion' }}"
+                    >
+                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
+                        </svg>
+                    </a>
+
+                    @livewire(\App\Modules\Client\Livewire\CartBadge::class)
+                </div>
+            </div>
+
+            {{-- Barre de recherche mobile (dépliable au clic sur la loupe) --}}
+            <div x-show="searchOpen" x-cloak class="border-t border-slate-100 bg-white px-4 py-2.5 md:hidden">
+                @livewire(\App\Modules\Client\Livewire\SearchBar::class)
+            </div>
+
+            {{-- Header Desktop (>= md) : Logo | Barre de recherche | FEMME HOMME ENFANT | Compte | Panier --}}
+            <div class="mx-auto hidden h-[72px] max-w-[1440px] items-center justify-between gap-6 px-4 sm:px-6 md:flex lg:px-8">
                 {{-- Logo Akevas (composant SVG + wordmark net) --}}
                 <a href="{{ route('client.home') }}" wire:navigate class="flex shrink-0 items-center" aria-label="Akevas Accueil">
                     <x-brand.logo size="md" />
@@ -63,12 +116,18 @@
                 <div class="flex items-center gap-5">
                     <nav class="hidden items-center gap-5 lg:flex" aria-label="Genres">
                         @foreach($navGenders as $gender)
+                            @php
+                                $navGenderName = (string) ($gender['gender_name'] ?? $gender['name'] ?? '');
+                                $navGenderSlug = \Illuminate\Support\Str::slug($navGenderName);
+                                $currentQueryGender = \Illuminate\Support\Str::slug((string) (request()->query('gender') ?? request()->query('g') ?? ''));
+                                $isActiveGender = request()->routeIs('client.gender.home') && $currentQueryGender !== '' && $currentQueryGender === $navGenderSlug;
+                            @endphp
                             <a
-                                href="{{ url('/gender/' . ($gender['id'] ?? '')) }}"
+                                href="{{ route('client.gender.home', ['gender' => $navGenderSlug]) }}"
                                 wire:navigate
-                                class="text-xs font-semibold uppercase tracking-wider text-slate-800 transition hover:text-[#ed7e0f]"
+                                class="text-xs font-semibold uppercase tracking-wider transition hover:text-[#ed7e0f] {{ $isActiveGender ? 'text-[#ed7e0f]' : 'text-slate-800' }}"
                             >
-                                {{ $gender['gender_name'] ?? $gender['name'] ?? '' }}
+                                {{ $navGenderName }}
                             </a>
                         @endforeach
                     </nav>
@@ -126,17 +185,12 @@
                 </div>
             </div>
 
-            {{-- Barre de recherche mobile --}}
-            <div class="border-t border-slate-100 px-4 py-2.5 md:hidden">
-                @livewire(\App\Modules\Client\Livewire\SearchBar::class)
-            </div>
-
-            {{-- Ligne 2 : Hamburger orange à gauche + Catégories centrées avec chevrons --}}
+            {{-- Ligne 2 Desktop : Hamburger orange à gauche + Catégories centrées avec chevrons --}}
             <div class="hidden border-t border-slate-100 md:block">
                 <div class="mx-auto flex h-11 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
                     <button
                         type="button"
-                        @click="drawerOpen = true"
+                        @click="Livewire.dispatch('open-category-menu')"
                         class="inline-flex items-center justify-center rounded-lg p-1.5 text-[#ed7e0f] transition hover:bg-orange-50"
                         aria-label="Toutes les catégories"
                     >
@@ -165,29 +219,8 @@
             </div>
         </header>
 
-        {{-- Drawer latéral Catégories (au clic sur le hamburger orange) --}}
-        <div x-show="drawerOpen" x-cloak class="fixed inset-0 z-50 flex">
-            <div class="fixed inset-0 bg-black/40 backdrop-blur-xs" @click="drawerOpen = false"></div>
-            <div class="relative z-10 flex w-72 max-w-[85vw] flex-col bg-white shadow-2xl">
-                <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
-                    <span class="text-sm font-bold text-slate-900">Toutes les catégories</span>
-                    <button type="button" @click="drawerOpen = false" class="rounded-lg p-1 text-slate-500 hover:bg-slate-100">
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
-                    </button>
-                </div>
-                <div class="flex-1 space-y-1 overflow-y-auto p-3">
-                    @foreach($navCategories as $category)
-                        <a
-                            href="{{ url('/c/' . ($category['category_url'] ?? $category['id'] ?? '')) }}"
-                            class="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-orange-50 hover:text-[#ed7e0f]"
-                        >
-                            <span>{{ $category['category_name'] ?? $category['name'] ?? '' }}</span>
-                            <svg class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
-                        </a>
-                    @endforeach
-                </div>
-            </div>
-        </div>
+        {{-- Menu latéral Catégories par genre (consomme GET /api/current/gender/{id}) --}}
+        @livewire(\App\Modules\Client\Livewire\CategoryMenuDrawer::class)
 
         {{-- Contenu principal --}}
         <main class="flex-1 pb-20 md:pb-0">
@@ -259,24 +292,50 @@
             </div>
         </footer>
 
-        {{-- Navigation mobile fixe en bas --}}
-        <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white/95 backdrop-blur md:hidden">
-            <div class="grid grid-cols-4 py-2 text-center text-[11px] font-medium text-slate-600">
-                <a href="{{ route('client.home') }}" class="flex flex-col items-center gap-1 {{ request()->routeIs('client.home') ? 'text-[#ed7e0f]' : '' }}">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" /></svg>
-                    Accueil
+        {{-- Navigation mobile fixe en bas (5 onglets) --}}
+        <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white md:hidden">
+            @php
+                $isHomeNav = request()->routeIs('client.home') || request()->routeIs('client.gender.home');
+                $isShopsNav = request()->routeIs('client.shops.*');
+                $isProductsNav = request()->routeIs('client.products.*') || request()->routeIs('client.categories.*');
+                $isCartNav = request()->routeIs('client.cart') || request()->routeIs('client.checkout');
+                $isAccountNav = request()->routeIs('client.account') || request()->routeIs('client.orders*') || request()->routeIs('client.profile') || request()->routeIs('client.login');
+            @endphp
+            <div class="grid grid-cols-5 text-center text-[11px] font-medium text-slate-500">
+                <a href="{{ route('client.home') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isHomeNav ? 'text-[#ed7e0f]' : '' }}">
+                    @if($isHomeNav)
+                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
+                    @endif
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" /></svg>
+                    <span>Accueil</span>
                 </a>
-                <a href="{{ url('/shops') }}" class="flex flex-col items-center gap-1">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614" /></svg>
-                    Boutiques
+                <a href="{{ route('client.shops.index') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isShopsNav ? 'text-[#ed7e0f]' : '' }}">
+                    @if($isShopsNav)
+                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
+                    @endif
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614" /></svg>
+                    <span>Boutiques</span>
                 </a>
-                <a href="{{ url('/cart') }}" class="flex flex-col items-center gap-1">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272" /></svg>
-                    Panier
+                <a href="{{ route('client.products.index') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isProductsNav ? 'text-[#ed7e0f]' : '' }}">
+                    @if($isProductsNav)
+                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
+                    @endif
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" /></svg>
+                    <span>Produits</span>
                 </a>
-                <a href="{{ $portalAuthenticated ? route('client.account') : route('client.login') }}" class="flex flex-col items-center gap-1">
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
-                    Compte
+                <a href="{{ route('client.cart') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isCartNav ? 'text-[#ed7e0f]' : '' }}">
+                    @if($isCartNav)
+                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
+                    @endif
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272" /></svg>
+                    <span>Panier</span>
+                </a>
+                <a href="{{ $portalAuthenticated ? route('client.account') : route('client.login') }}" class="relative flex flex-col items-center gap-1 py-2 {{ $isAccountNav ? 'text-[#ed7e0f]' : '' }}">
+                    @if($isAccountNav)
+                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
+                    @endif
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
+                    <span>Compte</span>
                 </a>
             </div>
         </nav>

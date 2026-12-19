@@ -223,6 +223,44 @@ class CatalogApiService
     }
 
     /**
+     * Charge la page complète d'un genre (profil, description, boutiques, produits, catégories)
+     * depuis GET /api/current/gender/{id}.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function getCurrentGender(string|int $genderId): ?array
+    {
+        $cacheKey = "akevas.bff.gender.full.{$genderId}";
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && !empty($cached)) {
+            return $cached;
+        }
+
+        $response = $this->api->get('current/gender/'.rawurlencode((string) $genderId));
+        if ($response->failed() || !is_array($response->data)) {
+            return null;
+        }
+
+        $data = is_array($response->data['data'] ?? null) ? $response->data['data'] : $response->data;
+        if (!is_array($data) || empty($data)) {
+            return null;
+        }
+
+        if (isset($data['products']) && is_array($data['products'])) {
+            $data['products'] = ProductNormalizer::normalizeList(array_values($data['products']));
+        } else {
+            $data['products'] = [];
+        }
+
+        $data['shops'] = isset($data['shops']) && is_array($data['shops']) ? array_values($data['shops']) : [];
+        $data['categories'] = isset($data['categories']) && is_array($data['categories']) ? array_values($data['categories']) : [];
+
+        Cache::put($cacheKey, $data, (int) config('akevas.cache.catalog_ttl', 300));
+
+        return $data;
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function getGenderWithCategories(string|int $genderId): ?array

@@ -4,7 +4,9 @@ namespace App\Modules\Client\Http\Controllers;
 
 use App\Core\Services\CatalogApiService;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class CatalogController extends Controller
@@ -81,17 +83,81 @@ class CatalogController extends Controller
         ]);
     }
 
-    public function gender(string $id): View
+    public function genderHome(Request $request): View|RedirectResponse
     {
-        $genderData = $this->catalog->getGenderWithCategories($id);
-        $shops = $this->catalog->getShopsByGender($id);
+        $rawGender = trim((string) ($request->query('gender') ?? $request->query('g') ?? ''));
+        if ($rawGender === '') {
+            return redirect()->route('client.home');
+        }
+
+        $genders = $this->catalog->getGenders();
+        $resolvedId = $this->resolveGenderId($rawGender, $genders);
+        $genderData = $this->catalog->getCurrentGender($resolvedId);
+
+        if (!$genderData) {
+            abort(404, 'Univers introuvable.');
+        }
 
         return view('modules.client.catalog.gender', [
-            'genderId' => $id,
+            'genderId' => (string) ($genderData['id'] ?? $resolvedId),
+            'genderSlug' => Str::slug((string) ($genderData['gender_name'] ?? $rawGender)),
             'genderData' => $genderData,
-            'shops' => $shops,
-            'genders' => $this->catalog->getGenders(),
+            'shops' => $genderData['shops'] ?? [],
+            'products' => $genderData['products'] ?? [],
+            'genderCategories' => $genderData['categories'] ?? [],
+            'genders' => $genders,
             'categories' => $this->catalog->getRootCategories(),
         ]);
+    }
+
+    public function gender(string $id): RedirectResponse
+    {
+        $genders = $this->catalog->getGenders();
+        $idToSlug = [
+            '1' => 'homme',
+            '2' => 'femme',
+            '3' => 'enfant',
+        ];
+
+        $slug = $idToSlug[$id] ?? null;
+        if ($slug === null) {
+            foreach ($genders as $g) {
+                if ((string) ($g['id'] ?? '') === $id && !empty($g['gender_name'])) {
+                    $slug = Str::slug((string) $g['gender_name']);
+                    break;
+                }
+            }
+        }
+
+        return redirect()->route('client.gender.home', [
+            'gender' => $slug ?? Str::slug($id),
+        ]);
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $genders
+     */
+    private function resolveGenderId(string $rawGender, array $genders): string
+    {
+        if (ctype_digit($rawGender)) {
+            return $rawGender;
+        }
+
+        $needle = Str::slug($rawGender);
+
+        foreach ($genders as $g) {
+            $name = (string) ($g['gender_name'] ?? $g['name'] ?? '');
+            if ($name !== '' && Str::slug($name) === $needle && isset($g['id'])) {
+                return (string) $g['id'];
+            }
+        }
+
+        $fallbackMap = [
+            'homme' => '1',
+            'femme' => '2',
+            'enfant' => '3',
+        ];
+
+        return $fallbackMap[$needle] ?? $rawGender;
     }
 }

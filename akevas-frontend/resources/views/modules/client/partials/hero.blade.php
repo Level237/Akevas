@@ -39,14 +39,16 @@
 @endphp
 
 <section
-    class="w-full bg-[#F8F9FC] pt-5 pb-10 md:pt-7 md:pb-14"
+    class="w-full bg-[#F8F9FC] pt-0 pb-0 md:pt-7 md:pb-14"
     x-data="{
         current: 0,
         total: {{ count($slides) }},
         paused: false,
         start() {
             setInterval(() => {
-                if (!this.paused) this.current = (this.current + 1) % this.total;
+                if (!this.paused) {
+                    this.current = (this.current + 1) % this.total;
+                }
             }, 8000);
         },
         go(index) {
@@ -55,50 +57,66 @@
     }"
     x-init="start()"
 >
-    {{-- VERSION MOBILE --}}
-    <div class="relative mx-3 h-[440px] overflow-hidden rounded-2xl md:hidden">
+    {{-- VERSION MOBILE (calquée sur StoreHero.tsx : un seul slide visible dans h-[480px]) --}}
+    <div class="relative h-[480px] w-full overflow-hidden md:hidden">
         @foreach($slides as $index => $slide)
             <div
                 x-show="current === {{ $index }}"
-                x-transition:enter="transition ease-out duration-400"
+                x-transition:enter="transition ease-out duration-300"
                 x-transition:enter-start="opacity-0"
                 x-transition:enter-end="opacity-100"
+                x-transition:leave="transition ease-in duration-200"
+                x-transition:leave-start="opacity-100"
+                x-transition:leave-end="opacity-0"
                 @if($index !== 0) x-cloak @endif
-                class="absolute inset-0 flex flex-col justify-between p-6 text-white {{ $slide['bg'] }}"
+                class="absolute inset-0 h-full w-full {{ $slide['bg'] }}"
             >
-                <div>
-                    <span class="inline-block rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+                <div class="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-black/40 via-transparent to-black/20"></div>
+
+                <div class="relative z-10 flex h-full flex-col px-5 pt-5 pb-11 text-white sm:px-6 sm:pt-6">
+                    <span class="mb-3 self-start rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white/95">
                         {{ $slide['badge'] }}
                     </span>
-                    <h1 class="mt-3 text-2xl font-bold">{{ $slide['title'] }}</h1>
-                    <p class="mt-2 text-sm text-white/85">{{ $slide['description'] }}</p>
+
+                    <div class="flex flex-1 flex-col justify-between">
+                        <div>
+                            <h1 class="mb-2 text-xl font-bold leading-snug tracking-tight text-white sm:text-2xl">
+                                {{ $slide['title'] }}
+                            </h1>
+                            <p class="text-xs leading-relaxed text-white/85 sm:text-sm">
+                                {{ $slide['description'] }}
+                            </p>
+                        </div>
+
+                        <div class="my-4 h-44 sm:h-48">
+                            @if(!empty($heroShops))
+                                <div class="grid h-full grid-cols-2 gap-3">
+                                    @foreach(array_slice($heroShops, 0, 4) as $shopTile)
+                                        @php
+                                            $tileId = $shopTile['id'] ?? $shopTile['shop_id'] ?? $shopTile['url'] ?? '';
+                                            $tileImg = $shopTile['shop_profile'] ?? $shopTile['profile'] ?? asset('images/favicon.png');
+                                            $tileName = $shopTile['shop_name'] ?? 'Boutique Akevas';
+                                        @endphp
+                                        <a href="{{ route('client.shops.show', ['id' => $tileId]) }}" wire:navigate class="relative h-full overflow-hidden rounded-xl bg-white/10 shadow-md">
+                                            <img src="{{ $tileImg }}" alt="{{ $tileName }}" class="h-full w-full object-cover" loading="lazy" decoding="async">
+                                        </a>
+                                    @endforeach
+                                </div>
+                            @else
+                                <div class="flex h-full items-center justify-center">
+                                    <img src="{{ $slide['image'] }}" alt="{{ $slide['title'] }}" class="max-h-full w-auto object-contain" loading="lazy" decoding="async">
+                                </div>
+                            @endif
+                        </div>
+
+                        <a
+                            href="{{ $slide['href'] }}"
+                            class="inline-flex w-full items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-[#ed7e0f] shadow-md transition active:scale-95"
+                        >
+                            {{ $slide['cta'] }}
+                        </a>
+                    </div>
                 </div>
-
-                @if(!empty($heroShops))
-                    <div class="my-4 grid grid-cols-2 gap-2.5">
-                        @foreach(array_slice($heroShops, 0, 4) as $shopTile)
-                            @php
-                                $tileId = $shopTile['id'] ?? $shopTile['shop_id'] ?? $shopTile['url'] ?? '';
-                                $tileImg = $shopTile['shop_profile'] ?? $shopTile['profile'] ?? asset('images/favicon.png');
-                                $tileName = $shopTile['shop_name'] ?? 'Boutique Akevas';
-                            @endphp
-                            <a href="{{ route('client.shops.show', ['id' => $tileId]) }}" wire:navigate class="aspect-[4/3] overflow-hidden rounded-xl bg-white/10 shadow">
-                                <img src="{{ $tileImg }}" alt="{{ $tileName }}" class="h-full w-full object-cover" loading="lazy">
-                            </a>
-                        @endforeach
-                    </div>
-                @else
-                    <div class="my-2 flex flex-1 items-center justify-center overflow-hidden">
-                        <img src="{{ $slide['image'] }}" alt="{{ $slide['title'] }}" class="max-h-48 w-auto object-contain">
-                    </div>
-                @endif
-
-                <a
-                    href="{{ $slide['href'] }}"
-                    class="mb-6 inline-flex w-full items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#ed7e0f] shadow-md"
-                >
-                    {{ $slide['cta'] }}
-                </a>
             </div>
         @endforeach
 
@@ -138,8 +156,8 @@
                 >
                     @if($slide['type'] === 'marketplace')
                         <div class="flex h-full items-center">
-                            <div class="flex w-1/2 flex-col justify-center p-10">
-                                <h1 class="text-3xl font-bold text-white lg:text-4xl">{{ $slide['title'] }}</h1>
+                            <div class="flex w-1/2 flex-col justify-center p-8 lg:p-10">
+                                <h1 class="text-2xl font-bold leading-tight text-white md:text-3xl xl:text-4xl">{{ $slide['title'] }}</h1>
                                 <p class="mt-3 text-sm leading-relaxed text-white/85 lg:text-base">{{ $slide['description'] }}</p>
                                 <a
                                     href="{{ $slide['href'] }}"
@@ -183,8 +201,8 @@
                             class="flex h-full items-center"
                             style="background-image: url('{{ $slide['image'] }}'); background-position: right bottom; background-size: contain; background-repeat: no-repeat;"
                         >
-                            <div class="flex w-3/5 flex-col justify-center p-10">
-                                <h1 class="text-3xl font-bold text-white lg:text-4xl">{{ $slide['title'] }}</h1>
+                            <div class="flex w-3/5 flex-col justify-center p-8 lg:p-10">
+                                <h1 class="text-2xl font-bold leading-tight text-white md:text-3xl xl:text-4xl">{{ $slide['title'] }}</h1>
                                 <p class="mt-3 max-w-md text-sm leading-relaxed text-white/85 lg:text-base">{{ $slide['description'] }}</p>
                                 <a
                                     href="{{ $slide['href'] }}"

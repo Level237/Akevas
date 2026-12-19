@@ -2,8 +2,8 @@
     <div class="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
         <div class="mb-8 flex flex-wrap items-baseline justify-between gap-4">
             <div>
-                <h2 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Produits Premium</h2>
-                <p class="mt-1 text-sm text-slate-600 sm:text-base">Découvrez notre sélection de produits premium</p>
+                <h2 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">{{ $sectionTitle ?? 'Produits Premium' }}</h2>
+                <p class="mt-1 text-sm text-slate-600 sm:text-base">{{ $sectionDescription ?? 'Découvrez notre sélection de produits premium' }}</p>
             </div>
             <div class="flex items-center gap-3">
                 <div class="hidden items-center gap-2 sm:flex">
@@ -24,7 +24,7 @@
                         <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
                     </button>
                 </div>
-                <a href="{{ route('client.products.index') }}" class="inline-flex items-center text-sm font-medium text-slate-900 hover:underline">
+                <a href="{{ $viewAllUrl ?? route('client.products.index') }}" wire:navigate class="inline-flex items-center text-sm font-medium text-slate-900 hover:underline">
                     Voir tous les produits
                     <svg class="ml-1 h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
                 </a>
@@ -33,7 +33,7 @@
 
         @if(empty($products))
             <div class="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center text-sm text-slate-500">
-                Aucun produit premium disponible pour le moment.
+                {{ $emptyMessage ?? 'Aucun produit premium disponible pour le moment.' }}
             </div>
         @else
             <div

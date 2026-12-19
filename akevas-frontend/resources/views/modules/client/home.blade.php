@@ -4,24 +4,30 @@
 @section('meta_description', 'Découvrez les meilleures boutiques vérifiées, produits premium et prix de gros sur Akevas Marketplace.')
 
 @section('content')
-    {{-- Navigation par genre sur mobile uniquement (sur desktop ils sont dans le Header) --}}
-    @if(!empty($genders))
-        <div class="border-b border-slate-200 bg-white md:hidden">
-            <div class="no-scrollbar flex items-center gap-2 overflow-x-auto px-4 py-2.5">
-                <a href="{{ route('client.home') }}" class="shrink-0 rounded-full bg-[#ed7e0f] px-4 py-1.5 text-xs font-semibold text-white">
-                    Tous
+    {{-- Navigation par genre sur mobile (barre HOMME | FEMME | ENFANT) --}}
+    @php
+        $mobileGenders = !empty($genders ?? [])
+            ? array_slice($genders, 0, 3)
+            : [
+                ['id' => 1, 'gender_name' => 'HOMME'],
+                ['id' => 2, 'gender_name' => 'FEMME'],
+                ['id' => 3, 'gender_name' => 'ENFANT'],
+            ];
+    @endphp
+    <div class="border-t border-slate-100 bg-white md:hidden">
+        <div class="grid grid-cols-3 text-center">
+            @foreach($mobileGenders as $gender)
+                @php $gName = (string) ($gender['gender_name'] ?? $gender['name'] ?? ''); @endphp
+                <a
+                    href="{{ route('client.gender.home', ['gender' => \Illuminate\Support\Str::slug($gName)]) }}"
+                    wire:navigate
+                    class="py-3.5 text-[13px] font-bold uppercase tracking-wider text-slate-800 transition hover:text-[#ed7e0f]"
+                >
+                    {{ $gName }}
                 </a>
-                @foreach($genders as $gender)
-                    <a
-                        href="{{ url('/gender/' . ($gender['id'] ?? '')) }}"
-                        class="shrink-0 rounded-full border border-slate-200 bg-slate-50 px-4 py-1.5 text-xs font-medium text-slate-700"
-                    >
-                        {{ $gender['gender_name'] ?? $gender['name'] ?? '' }}
-                    </a>
-                @endforeach
-            </div>
+            @endforeach
         </div>
-    @endif
+    </div>
 
     {{-- 1. Hero 2 colonnes (Slider + Carte Marketplace) --}}
     @include('modules.client.partials.hero', ['profileShops' => $profileShops, 'shops' => $shops])

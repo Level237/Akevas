@@ -3,10 +3,10 @@
         <div class="mb-10 flex flex-wrap items-end justify-between gap-4">
             <div>
                 <span class="inline-block rounded-full bg-[#ed7e0f]/20 px-4 py-1 text-xs font-semibold text-[#ed7e0f]">
-                    Catégories
+                    {{ $sectionBadge ?? 'Catégories' }}
                 </span>
                 <h2 class="mt-3 text-2xl font-bold tracking-tight sm:text-4xl">
-                    Découvrez nos catégories
+                    {{ $sectionTitle ?? 'Découvrez nos catégories' }}
                 </h2>
             </div>
 

@@ -3,8 +3,8 @@
         {{-- En-tête section --}}
         <div class="mb-8 flex flex-wrap items-baseline justify-between gap-4">
             <div>
-                <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">Boutiques en vedette</h2>
-                <p class="mt-1 text-sm text-gray-200 sm:text-base">Découvrez les boutiques en vedette</p>
+                <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">{{ $sectionTitle ?? 'Boutiques en vedette' }}</h2>
+                <p class="mt-1 text-sm text-gray-200 sm:text-base">{{ $sectionDescription ?? 'Découvrez les boutiques en vedette' }}</p>
             </div>
             <div class="flex items-center gap-3">
                 <div class="hidden items-center gap-2 sm:flex">
@@ -34,7 +34,7 @@
 
         @if(empty($shops))
             <div class="rounded-2xl border border-white/15 bg-white/5 px-6 py-10 text-center text-sm text-white/80">
-                Aucune boutique en vedette disponible pour le moment.
+                {{ $emptyMessage ?? 'Aucune boutique en vedette disponible pour le moment.' }}
             </div>
         @else
             <div

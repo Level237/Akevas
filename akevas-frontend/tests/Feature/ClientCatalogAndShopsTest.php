@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Modules\Client\Livewire\CategoryMenuDrawer;
 use App\Modules\Client\Livewire\ProductCatalog;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -178,5 +179,110 @@ class ClientCatalogAndShopsTest extends TestCase
             ->call('loadMore')
             ->assertSet('currentPage', 2)
             ->assertSee('Montre Automatique Page 2');
+    }
+
+    public function test_gender_page_renders_collection_shops_products_and_categories(): void
+    {
+        Http::fake([
+            '*/current/gender/2' => Http::response([
+                'data' => [
+                    'id' => 2,
+                    'gender_name' => 'Femme',
+                    'gender_profile' => 'https://api.akevas.com/storage/genders/femme.jpg',
+                    'gender_description' => 'Découvrez notre collection exclusive pour femmes - Du style pour tous les jours',
+                    'shops' => [
+                        [
+                            'shop_id' => 91,
+                            'shop_name' => 'mkbo-l1vru',
+                            'shop_profile' => 'https://api.akevas.com/storage/shops/mkbo.jpg',
+                            'categories' => [['category_name' => 'Vêtements']],
+                            'products_count' => 14,
+                            'review_average' => 4.8,
+                        ],
+                    ],
+                    'products' => [
+                        [
+                            'id' => 'uuid-femme-1',
+                            'product_name' => 'Robe Wax Chic',
+                            'product_url' => 'robe-wax-chic',
+                            'product_price' => 22000,
+                            'product_quantity' => 5,
+                            'product_profile' => 'https://api.akevas.com/storage/products/robe.jpg',
+                        ],
+                    ],
+                    'categories' => [
+                        [
+                            'id' => 10,
+                            'category_name' => 'Robes & Tenues',
+                            'category_url' => 'robes-tenues',
+                            'category_profile' => 'https://api.akevas.com/storage/categories/robes.jpg',
+                        ],
+                    ],
+                ],
+            ]),
+            '*/all/genders' => Http::response(['data' => [
+                ['id' => 2, 'gender_name' => 'Femme'],
+                ['id' => 1, 'gender_name' => 'Homme'],
+                ['id' => 3, 'gender_name' => 'Enfant'],
+            ]]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+        ]);
+
+        $this->get('http://akevas.test/home?gender=femme')
+            ->assertOk()
+            ->assertSee('Collection Femme')
+            ->assertSee('Découvrez notre collection exclusive pour femmes')
+            ->assertSee('Boutiques Femme')
+            ->assertSee('mkbo-l1vru')
+            ->assertSee('Produits Femme')
+            ->assertSee('Robe Wax Chic')
+            ->assertSee('Découvrez nos catégories Femme')
+            ->assertSee('Robes & Tenues');
+
+        $this->get('http://akevas.test/gender/2')
+            ->assertRedirect('http://akevas.test/home?gender=femme');
+    }
+
+    public function test_category_menu_drawer_loads_categories_by_gender_tabs(): void
+    {
+        Http::fake([
+            '*/current/gender/1' => Http::response([
+                'data' => [
+                    'id' => 1,
+                    'gender_name' => 'Homme',
+                    'categories' => [
+                        [
+                            'id' => 1,
+                            'category_name' => 'Vêtements',
+                            'category_url' => 'vetements',
+                            'category_profile' => 'https://api.akevas.com/storage/cat-vetements.jpg',
+                        ],
+                    ],
+                ],
+            ]),
+            '*/current/gender/2' => Http::response([
+                'data' => [
+                    'id' => 2,
+                    'gender_name' => 'Femme',
+                    'categories' => [
+                        [
+                            'id' => 2,
+                            'category_name' => 'Bijoux',
+                            'category_url' => 'bijoux',
+                            'category_profile' => 'https://api.akevas.com/storage/cat-bijoux.jpg',
+                        ],
+                    ],
+                ],
+            ]),
+        ]);
+
+        Livewire::test(CategoryMenuDrawer::class)
+            ->dispatch('open-category-menu')
+            ->assertSet('open', true)
+            ->assertSet('activeGenderId', 1)
+            ->assertSee('Vêtements')
+            ->call('selectGender', 2)
+            ->assertSet('activeGenderId', 2)
+            ->assertSee('Bijoux');
     }
 }
