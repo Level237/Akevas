@@ -180,8 +180,104 @@
                 </div>
             </div>
 
-            {{-- Ligne 2 Desktop : Hamburger orange à gauche + Catégories centrées avec chevrons --}}
-            <div class="hidden border-t border-slate-100 md:block">
+            {{-- Ligne 2 Desktop : Hamburger orange à gauche + Catégories centrées avec MegaMenu au survol --}}
+            @php
+                $activeQueryGenderSlug = \Illuminate\Support\Str::slug((string) (request()->query('gender') ?? request()->query('g') ?? ''));
+                $megaGenderMap = ['homme' => 1, 'femme' => 2, 'enfant' => 3];
+                $megaGenderId = $megaGenderMap[$activeQueryGenderSlug] ?? null;
+
+                $megaCategoriesPayload = array_map(static function (array $cat): array {
+                    return [
+                        'id' => $cat['id'] ?? null,
+                        'name' => (string) ($cat['category_name'] ?? $cat['name'] ?? ''),
+                        'url' => (string) ($cat['category_url'] ?? $cat['id'] ?? ''),
+                        'image' => \App\Core\Support\ProductNormalizer::validImageUrl($cat['category_profile'] ?? $cat['image'] ?? null) ?? '',
+                    ];
+                }, $navCategories);
+            @endphp
+            <div
+                class="relative hidden border-t border-slate-100 md:block"
+                x-data="{
+                    categories: @js($megaCategoriesPayload),
+                    genderId: @js($megaGenderId),
+                    activeCat: null,
+                    loading: false,
+                    cache: {},
+                    closeTimer: null,
+                    openCategory(cat) {
+                        clearTimeout(this.closeTimer);
+                        this.activeCat = cat;
+                        if (!cat || !cat.id) return;
+                        const cacheKey = `${cat.id}_${this.genderId ?? 'all'}`;
+                        if (this.cache[cacheKey] !== undefined) {
+                            this.loading = false;
+                            return;
+                        }
+                        this.loading = true;
+                        const qs = this.genderId ? `?gender=${this.genderId}` : '';
+                        fetch(`/_categories/${encodeURIComponent(cat.id)}/children${qs}`, {
+                            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+                        })
+                        .then(r => r.ok ? r.json() : { groups: {} })
+                        .then(payload => {
+                            this.cache[cacheKey] = this.normalizeGroups(payload.groups || {});
+                        })
+                        .catch(() => {
+                            this.cache[cacheKey] = [];
+                        })
+                        .finally(() => {
+                            if (this.activeCat && this.activeCat.id === cat.id) {
+                                this.loading = false;
+                            }
+                        });
+                    },
+                    scheduleClose() {
+                        clearTimeout(this.closeTimer);
+                        this.closeTimer = setTimeout(() => {
+                            this.activeCat = null;
+                        }, 130);
+                    },
+                    cancelClose() {
+                        clearTimeout(this.closeTimer);
+                    },
+                    currentColumns() {
+                        if (!this.activeCat || !this.activeCat.id) return [];
+                        const cacheKey = `${this.activeCat.id}_${this.genderId ?? 'all'}`;
+                        return this.cache[cacheKey] || [];
+                    },
+                    normalizeGroups(groups) {
+                        if (!groups || typeof groups !== 'object') return [];
+                        const cols = [];
+                        for (const [key, items] of Object.entries(groups)) {
+                            if (!Array.isArray(items) || items.length === 0) continue;
+                            if (key === 'sans_genre') {
+                                for (const parentCat of items) {
+                                    if (Array.isArray(parentCat.children) && parentCat.children.length > 0) {
+                                        cols.push({
+                                            title: parentCat.category_name || parentCat.name || '',
+                                            links: parentCat.children.map(c => ({
+                                                label: c.category_name || c.name || '',
+                                                url: `/c/${c.category_url || c.id || ''}`,
+                                            })),
+                                        });
+                                    }
+                                }
+                            } else {
+                                cols.push({
+                                    title: key,
+                                    links: items.map(item => ({
+                                        label: item.category_name || item.name || '',
+                                        url: `/c/${item.category_url || item.id || ''}`,
+                                    })),
+                                });
+                            }
+                        }
+                        return cols;
+                    }
+                }"
+                @mouseleave="scheduleClose()"
+                @keydown.escape.window="activeCat = null"
+            >
                 <div class="mx-auto flex h-11 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
                     <button
                         type="button"
@@ -195,21 +291,142 @@
                     </button>
 
                     <nav class="no-scrollbar flex flex-1 items-center justify-center gap-6 overflow-x-auto px-6" aria-label="Catégories">
-                        @foreach($navCategories as $category)
+                        <template x-for="cat in categories" :key="cat.url || cat.name">
                             <a
-                                href="{{ url('/c/' . ($category['category_url'] ?? $category['id'] ?? '')) }}"
+                                :href="`/c/${cat.url}`"
                                 wire:navigate
-                                class="inline-flex shrink-0 items-center gap-1 text-[13px] font-medium text-slate-700 transition hover:text-[#ed7e0f]"
+                                @mouseenter="openCategory(cat)"
+                                @focus="openCategory(cat)"
+                                @click="activeCat = null"
+                                class="inline-flex h-11 shrink-0 items-center gap-1 text-[13px] font-medium transition"
+                                :class="activeCat && activeCat.url === cat.url ? 'text-[#ed7e0f]' : 'text-slate-700 hover:text-[#ed7e0f]'"
                             >
-                                <span>{{ $category['category_name'] ?? $category['name'] ?? '' }}</span>
-                                <svg class="h-3.5 w-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <span x-text="cat.name"></span>
+                                <svg
+                                    class="h-3.5 w-3.5 transition-transform duration-200"
+                                    :class="activeCat && activeCat.url === cat.url ? 'rotate-180 text-[#ed7e0f]' : 'text-slate-400'"
+                                    fill="none"
+                                    viewBox="0 0 24 24"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                >
                                     <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
                                 </svg>
                             </a>
-                        @endforeach
+                        </template>
                     </nav>
 
                     <div class="w-8 shrink-0"></div>
+                </div>
+
+                {{-- Panneau déroulant MegaMenu plein cadre sous le header --}}
+                <div
+                    x-show="activeCat !== null"
+                    x-cloak
+                    @mouseenter="cancelClose()"
+                    @mouseleave="scheduleClose()"
+                    x-transition:enter="transition ease-out duration-150"
+                    x-transition:enter-start="opacity-0 -translate-y-1"
+                    x-transition:enter-end="opacity-100 translate-y-0"
+                    x-transition:leave="transition ease-in duration-100"
+                    x-transition:leave-start="opacity-100 translate-y-0"
+                    x-transition:leave-end="opacity-0 -translate-y-1"
+                    class="absolute inset-x-0 top-full z-50 border-t border-slate-100 bg-white shadow-xl"
+                >
+                    <div class="mx-auto max-w-[1440px] px-6 py-7 lg:px-8">
+                        {{-- Skeleton de chargement --}}
+                        <div x-show="loading" class="grid grid-cols-4 gap-8">
+                            <div class="col-span-3 grid grid-cols-3 gap-8">
+                                <div class="space-y-3">
+                                    <div class="h-4 w-24 animate-pulse rounded bg-slate-200"></div>
+                                    <div class="h-3.5 w-32 animate-pulse rounded bg-slate-100"></div>
+                                    <div class="h-3.5 w-28 animate-pulse rounded bg-slate-100"></div>
+                                    <div class="h-3.5 w-36 animate-pulse rounded bg-slate-100"></div>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="h-4 w-24 animate-pulse rounded bg-slate-200"></div>
+                                    <div class="h-3.5 w-32 animate-pulse rounded bg-slate-100"></div>
+                                    <div class="h-3.5 w-28 animate-pulse rounded bg-slate-100"></div>
+                                    <div class="h-3.5 w-36 animate-pulse rounded bg-slate-100"></div>
+                                </div>
+                                <div class="space-y-3">
+                                    <div class="h-4 w-24 animate-pulse rounded bg-slate-200"></div>
+                                    <div class="h-3.5 w-32 animate-pulse rounded bg-slate-100"></div>
+                                    <div class="h-3.5 w-28 animate-pulse rounded bg-slate-100"></div>
+                                    <div class="h-3.5 w-36 animate-pulse rounded bg-slate-100"></div>
+                                </div>
+                            </div>
+                            <div class="col-span-1">
+                                <div class="h-[200px] w-full animate-pulse rounded-xl bg-slate-200"></div>
+                            </div>
+                        </div>
+
+                        {{-- Contenu réel des sous-catégories --}}
+                        <div x-show="!loading" class="grid grid-cols-4 gap-8">
+                            <div class="col-span-3">
+                                <div x-show="currentColumns().length > 0" class="grid grid-cols-3 gap-x-8 gap-y-6">
+                                    <template x-for="col in currentColumns()" :key="col.title">
+                                        <div>
+                                            <h3 class="mb-3 border-b border-slate-100 pb-2 text-xs font-bold uppercase tracking-wider text-slate-900" x-text="col.title"></h3>
+                                            <ul class="space-y-2">
+                                                <template x-for="link in col.links" :key="link.url + link.label">
+                                                    <li>
+                                                        <a
+                                                            :href="link.url"
+                                                            wire:navigate
+                                                            @click="activeCat = null"
+                                                            class="block text-sm text-slate-600 transition hover:text-[#ed7e0f]"
+                                                            x-text="link.label"
+                                                        ></a>
+                                                    </li>
+                                                </template>
+                                            </ul>
+                                        </div>
+                                    </template>
+                                </div>
+
+                                <div x-show="currentColumns().length === 0" class="flex h-full flex-col justify-center py-4">
+                                    <p class="text-sm font-medium text-slate-900" x-text="activeCat ? `Tout voir dans ${activeCat.name}` : ''"></p>
+                                    <p class="mt-1 text-xs text-slate-500">Parcourez tous les articles disponibles dans cette catégorie.</p>
+                                    <a
+                                        :href="activeCat ? `/c/${activeCat.url}` : '#'"
+                                        wire:navigate
+                                        @click="activeCat = null"
+                                        class="mt-4 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[#ed7e0f] hover:underline"
+                                    >
+                                        <span>Voir la catégorie</span>
+                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>
+                                    </a>
+                                </div>
+                            </div>
+
+                            {{-- Carte visuelle de la catégorie active --}}
+                            <div class="col-span-1">
+                                <a
+                                    :href="activeCat ? `/c/${activeCat.url}` : '#'"
+                                    wire:navigate
+                                    @click="activeCat = null"
+                                    class="group relative block h-[210px] overflow-hidden rounded-xl bg-slate-900"
+                                >
+                                    <template x-if="activeCat && activeCat.image">
+                                        <img
+                                            :src="activeCat.image"
+                                            :alt="activeCat.name"
+                                            class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                        >
+                                    </template>
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent"></div>
+                                    <div class="absolute inset-x-0 bottom-0 p-5 text-white">
+                                        <p class="text-lg font-bold leading-snug" x-text="activeCat ? `Collection ${activeCat.name}` : ''"></p>
+                                        <span class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 transition group-hover:bg-[#ed7e0f] group-hover:text-white">
+                                            <span>Découvrir</span>
+                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                                        </span>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </header>

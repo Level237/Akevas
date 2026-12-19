@@ -192,6 +192,41 @@ class CatalogApiService
     }
 
     /**
+     * Charge les sous-catégories groupées par genre pour le MegaMenu desktop
+     * depuis GET /api/category/gender/{id}[?gender={genderId}].
+     *
+     * @return array<string, mixed>
+     */
+    public function getCategoryChildren(string|int $categoryId, ?int $genderId = null): array
+    {
+        $suffix = $genderId !== null && $genderId !== 4 ? "g{$genderId}" : 'all';
+        $cacheKey = "akevas.bff.category.children.{$categoryId}.{$suffix}";
+
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached)) {
+            return $cached;
+        }
+
+        $query = ($genderId !== null && $genderId !== 4) ? ['gender' => $genderId] : [];
+        $response = $this->api->get('category/gender/'.rawurlencode((string) $categoryId), $query);
+
+        if ($response->failed() || !is_array($response->data)) {
+            return [];
+        }
+
+        $data = is_array($response->data['data'] ?? null) ? $response->data['data'] : $response->data;
+        if (!is_array($data)) {
+            return [];
+        }
+
+        if (!empty($data)) {
+            Cache::put($cacheKey, $data, 900);
+        }
+
+        return $data;
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function getCategoryByUrl(string $url): ?array

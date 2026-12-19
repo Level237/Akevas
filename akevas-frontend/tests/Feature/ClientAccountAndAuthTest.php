@@ -40,6 +40,11 @@ class ClientAccountAndAuthTest extends TestCase
                 'phone_number' => '699111222',
                 'email' => 'jean@akevas.com',
             ]),
+            '*/v1/current/stats' => Http::response([
+                'total_orders' => 3,
+                'total_amount' => 75000,
+                'orders_in_progress' => 1,
+            ]),
             '*/v1/list/orders' => Http::response([
                 'data' => [
                     [
@@ -49,6 +54,32 @@ class ClientAccountAndAuthTest extends TestCase
                         'quarter_delivery' => 'Bonapriso',
                         'created_at' => '2026-12-18',
                     ],
+                ],
+            ]),
+            '*/v1/user/show/order/501' => Http::response([
+                'data' => [
+                    'transaction_ref' => 'TX-501',
+                    'price' => 31000,
+                    'order' => [[
+                        'id' => 501,
+                        'status' => '1',
+                        'userName' => 'Jean Client',
+                        'userPhone' => '699111222',
+                        'quarter_delivery' => 'Bonapriso',
+                        'fee_of_shipping' => 1000,
+                        'payment_method' => '0',
+                        'created_at' => '2026-12-18T10:00:00Z',
+                        'order_details' => [[
+                            'id' => 1,
+                            'quantity' => 2,
+                            'price' => 15000,
+                            'product' => [
+                                'product_name' => 'Sneakers Pro',
+                                'product_price' => 15000,
+                                'product_profile' => 'https://api.akevas.com/storage/p1.jpg',
+                            ],
+                        ]],
+                    ]],
                 ],
             ]),
             '*/all/genders' => Http::response(['data' => []]),
@@ -67,6 +98,7 @@ class ClientAccountAndAuthTest extends TestCase
         $this->get('http://akevas.test/account')
             ->assertOk()
             ->assertSee('Jean Client')
+            ->assertSee('75 000 FCFA')
             ->assertSee('Commande #501')
             ->assertSee('31 000 FCFA');
 
@@ -74,6 +106,17 @@ class ClientAccountAndAuthTest extends TestCase
             ->assertOk()
             ->assertSee('Bonapriso')
             ->assertSee('En livraison');
+
+        $this->get('http://akevas.test/orders/501')
+            ->assertOk()
+            ->assertSee('TX-501')
+            ->assertSee('Sneakers Pro')
+            ->assertSee('Bonapriso');
+
+        $this->get('http://akevas.test/profile')
+            ->assertOk()
+            ->assertSee('Jean Client')
+            ->assertSee('Enregistrer les modifications');
     }
 
     public function test_forgot_password_otp_and_reset_flow_works(): void

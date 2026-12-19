@@ -4,6 +4,7 @@ namespace App\Modules\Client\Http\Controllers;
 
 use App\Core\Services\CatalogApiService;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -81,6 +82,16 @@ class CatalogController extends Controller
             'genders' => $this->catalog->getGenders(),
             'categories' => $this->catalog->getRootCategories(),
         ]);
+    }
+
+    public function categoryChildren(Request $request, string $id): JsonResponse
+    {
+        $rawGender = $request->query('gender');
+        $genderId = is_numeric($rawGender) ? (int) $rawGender : null;
+
+        $groups = $this->catalog->getCategoryChildren($id, $genderId);
+
+        return response()->json(['groups' => $groups]);
     }
 
     public function genderHome(Request $request): View|RedirectResponse

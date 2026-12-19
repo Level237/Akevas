@@ -353,4 +353,23 @@ class ClientCatalogAndShopsTest extends TestCase
             ->assertSee('Prêt-à-porter tendance')
             ->assertSee('18 produits');
     }
+
+    public function test_category_children_endpoint_returns_grouped_subcategories(): void
+    {
+        Http::fake([
+            '*/category/gender/1*' => Http::response([
+                'Homme' => [
+                    ['id' => 11, 'category_name' => 'Chemises', 'category_url' => 'chemises-homme'],
+                ],
+                'Femme' => [
+                    ['id' => 12, 'category_name' => 'Robes', 'category_url' => 'robes-femme'],
+                ],
+            ]),
+        ]);
+
+        $this->getJson('http://akevas.test/_categories/1/children')
+            ->assertOk()
+            ->assertJsonPath('groups.Homme.0.category_name', 'Chemises')
+            ->assertJsonPath('groups.Femme.0.category_name', 'Robes');
+    }
 }

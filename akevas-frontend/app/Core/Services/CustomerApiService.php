@@ -34,6 +34,21 @@ class CustomerApiService
     }
 
     /**
+     * Statistiques du tableau de bord client (GET /api/v1/current/stats).
+     *
+     * @return array<string, mixed>
+     */
+    public function stats(): array
+    {
+        $response = $this->api->for(Portal::Client)->get('v1/current/stats');
+        if ($response->failed() || !is_array($response->data)) {
+            return [];
+        }
+
+        return is_array($response->data['data'] ?? null) ? $response->data['data'] : $response->data;
+    }
+
+    /**
      * @return list<array<string, mixed>>
      */
     public function listOrders(): array
