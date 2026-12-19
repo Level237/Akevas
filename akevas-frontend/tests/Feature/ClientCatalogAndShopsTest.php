@@ -372,4 +372,37 @@ class ClientCatalogAndShopsTest extends TestCase
             ->assertJsonPath('groups.Homme.0.category_name', 'Chemises')
             ->assertJsonPath('groups.Femme.0.category_name', 'Robes');
     }
+
+    public function test_support_and_legal_pages_render_correctly(): void
+    {
+        Http::fake([
+            '*/all/genders' => Http::response(['data' => []]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+        ]);
+
+        $this->get('http://akevas.test/contact')
+            ->assertOk()
+            ->assertSee('Contactez le support')
+            ->assertSee('support@akevas.com');
+
+        $this->post('http://akevas.test/contact', [
+            'name' => 'Paul Mbarga',
+            'email' => 'paul@exemple.com',
+            'subject' => 'Question commande',
+            'message' => 'Bonjour, je souhaite vérifier le statut de ma commande.',
+        ])->assertRedirect('http://akevas.test/contact');
+
+        $this->get('http://akevas.test/legal-terms')
+            ->assertOk()
+            ->assertSee('Termes légaux')
+            ->assertSee('TEMER BTP SARL');
+
+        $this->get('http://akevas.test/privacy-policy')
+            ->assertOk()
+            ->assertSee('Politique de confidentialité');
+
+        $this->get('http://akevas.test/terms-of-use')
+            ->assertOk()
+            ->assertSee('Conditions d\'utilisation', false);
+    }
 }

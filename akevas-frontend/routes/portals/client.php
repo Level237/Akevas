@@ -7,6 +7,7 @@ use App\Modules\Client\Http\Controllers\CatalogController;
 use App\Modules\Client\Http\Controllers\CheckoutController;
 use App\Modules\Client\Http\Controllers\ClientAuthController;
 use App\Modules\Client\Http\Controllers\HomeController;
+use App\Modules\Client\Http\Controllers\PageController;
 use App\Modules\Client\Http\Controllers\ProductController;
 use App\Modules\Client\Http\Controllers\ShopController;
 use Illuminate\Support\Facades\Route;
@@ -29,6 +30,11 @@ Route::domain(config('akevas.domains.client'))
         Route::get('/payment/success', [CheckoutController::class, 'success'])->name('payment.success');
         Route::get('/payment/cancel', [CheckoutController::class, 'cancel'])->name('payment.cancel');
         Route::get('/payment/error', [CheckoutController::class, 'error'])->name('payment.error');
+        Route::get('/contact', [PageController::class, 'contact'])->name('contact');
+        Route::post('/contact', [PageController::class, 'submitContact'])->name('contact.submit');
+        Route::get('/legal-terms', [PageController::class, 'legalTerms'])->name('legal.terms');
+        Route::get('/privacy-policy', [PageController::class, 'privacyPolicy'])->name('legal.privacy');
+        Route::get('/terms-of-use', [PageController::class, 'termsOfUse'])->name('legal.use');
 
         // Authentification, Inscription & Mot de passe oublié OTP
         Route::middleware('portal.guest:client')->group(function (): void {
