@@ -3,7 +3,9 @@
 namespace Tests\Feature;
 
 use App\Modules\Client\Livewire\CategoryMenuDrawer;
+use App\Modules\Client\Livewire\MobileSearchModal;
 use App\Modules\Client\Livewire\ProductCatalog;
+use App\Modules\Client\Livewire\ShopSearchModal;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -85,7 +87,7 @@ class ClientCatalogAndShopsTest extends TestCase
     public function test_shops_list_and_shop_detail_render_correctly(): void
     {
         Http::fake([
-            '*/all/shops' => Http::response([
+            '*/all/shops*' => Http::response([
                 'data' => [
                     [
                         'shop_id' => 12,
@@ -131,8 +133,10 @@ class ClientCatalogAndShopsTest extends TestCase
 
         $this->get('http://akevas.test/shops')
             ->assertOk()
+            ->assertSee('Marketplace')
             ->assertSee('Kamer Tech')
-            ->assertSee('Yaoundé');
+            ->assertSee('Yaoundé')
+            ->assertSee('Voir la boutique');
 
         $this->get('http://akevas.test/shop/12')
             ->assertOk()
@@ -246,7 +250,7 @@ class ClientCatalogAndShopsTest extends TestCase
     public function test_category_menu_drawer_loads_categories_by_gender_tabs(): void
     {
         Http::fake([
-            '*/current/gender/1' => Http::response([
+            '*/current/gender/categories/1' => Http::response([
                 'data' => [
                     'id' => 1,
                     'gender_name' => 'Homme',
@@ -260,7 +264,7 @@ class ClientCatalogAndShopsTest extends TestCase
                     ],
                 ],
             ]),
-            '*/current/gender/2' => Http::response([
+            '*/current/gender/categories/2' => Http::response([
                 'data' => [
                     'id' => 2,
                     'gender_name' => 'Femme',
@@ -277,12 +281,76 @@ class ClientCatalogAndShopsTest extends TestCase
         ]);
 
         Livewire::test(CategoryMenuDrawer::class)
-            ->dispatch('open-category-menu')
+            ->call('ensureLoaded')
             ->assertSet('open', true)
             ->assertSet('activeGenderId', 1)
             ->assertSee('Vêtements')
             ->call('selectGender', 2)
             ->assertSet('activeGenderId', 2)
             ->assertSee('Bijoux');
+    }
+
+    public function test_mobile_search_modal_searches_api_and_stores_recent_searches(): void
+    {
+        Http::fake([
+            '*/search/sac/0' => Http::response([
+                'shops' => [
+                    [
+                        'shop_id' => 44,
+                        'shop_name' => 'Sac Express',
+                        'shop_description' => 'Maroquinerie premium',
+                        'shop_profile' => 'https://api.akevas.com/storage/shop-sac.jpg',
+                    ],
+                ],
+                'products' => [
+                    [
+                        'id' => 'uuid-sac-1',
+                        'product_name' => 'Sac à main cuir',
+                        'product_url' => 'sac-a-main-cuir',
+                        'product_price' => 19500,
+                        'product_profile' => 'https://api.akevas.com/storage/sac-cuir.jpg',
+                    ],
+                ],
+            ]),
+        ]);
+
+        Livewire::test(MobileSearchModal::class)
+            ->dispatch('open-mobile-search')
+            ->assertSet('open', true)
+            ->assertSee('Recherches récentes')
+            ->set('query', 'sac')
+            ->assertSee('Sac Express')
+            ->assertSee('Sac à main cuir')
+            ->assertSee('19 500 FCFA')
+            ->call('clearQuery')
+            ->assertSee('sac');
+    }
+
+    public function test_shop_search_modal_searches_shops_from_api(): void
+    {
+        Http::fake([
+            '*/search/mode/0' => Http::response([
+                'shops' => [
+                    [
+                        'shop_id' => 77,
+                        'shop_key' => 'mode-douala',
+                        'shop_name' => 'Mode Douala',
+                        'shop_description' => 'Prêt-à-porter tendance',
+                        'shop_profile' => 'https://api.akevas.com/storage/mode.jpg',
+                        'products_count' => 18,
+                    ],
+                ],
+                'products' => [],
+            ]),
+        ]);
+
+        Livewire::test(ShopSearchModal::class)
+            ->call('openModal')
+            ->assertSet('open', true)
+            ->assertSee('Recherchez parmi nos boutiques')
+            ->set('query', 'mode')
+            ->assertSee('mode-douala')
+            ->assertSee('Prêt-à-porter tendance')
+            ->assertSee('18 produits');
     }
 }

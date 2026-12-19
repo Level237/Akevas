@@ -14,7 +14,7 @@
                 ['id' => 3, 'gender_name' => 'ENFANT'],
             ];
     @endphp
-    <div class="border-t border-slate-100 bg-white md:hidden">
+    <div class="sticky top-[64px] z-30 border-y border-slate-200/70 bg-white/85 backdrop-blur-md md:hidden">
         <div class="grid grid-cols-3 text-center">
             @foreach($mobileGenders as $gender)
                 @php $gName = (string) ($gender['gender_name'] ?? $gender['name'] ?? ''); @endphp

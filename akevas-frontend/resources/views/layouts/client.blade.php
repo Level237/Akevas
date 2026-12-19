@@ -27,7 +27,7 @@
             ];
     @endphp
 
-    <div class="flex min-h-screen flex-col bg-[#F8F9FC]" x-data="{ searchOpen: false }">
+    <div class="flex min-h-screen flex-col bg-[#F8F9FC]">
         {{-- 1. TopBar bordeaux (masquée si utilisateur connecté) --}}
         @if(!$portalAuthenticated)
             <div class="bg-[#6e0a13] px-3.5 py-2.5 text-white sm:px-4">
@@ -51,7 +51,7 @@
             <div class="relative flex h-[64px] items-center justify-between px-4 md:hidden">
                 <button
                     type="button"
-                    @click="Livewire.dispatch('open-category-menu')"
+                    onclick="window.dispatchEvent(new CustomEvent('open-category-menu'))"
                     class="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-900 transition hover:bg-slate-100"
                     aria-label="Menu"
                 >
@@ -72,7 +72,7 @@
                 <div class="flex items-center gap-1.5">
                     <button
                         type="button"
-                        @click="searchOpen = !searchOpen"
+                        onclick="window.dispatchEvent(new CustomEvent('open-mobile-search'))"
                         class="inline-flex items-center justify-center rounded-full p-2 text-slate-800 transition hover:bg-slate-100 hover:text-[#ed7e0f]"
                         aria-label="Rechercher"
                     >
@@ -93,11 +93,6 @@
 
                     @livewire(\App\Modules\Client\Livewire\CartBadge::class)
                 </div>
-            </div>
-
-            {{-- Barre de recherche mobile (dépliable au clic sur la loupe) --}}
-            <div x-show="searchOpen" x-cloak class="border-t border-slate-100 bg-white px-4 py-2.5 md:hidden">
-                @livewire(\App\Modules\Client\Livewire\SearchBar::class)
             </div>
 
             {{-- Header Desktop (>= md) : Logo | Barre de recherche | FEMME HOMME ENFANT | Compte | Panier --}}
@@ -190,7 +185,7 @@
                 <div class="mx-auto flex h-11 max-w-[1440px] items-center justify-between px-4 sm:px-6 lg:px-8">
                     <button
                         type="button"
-                        @click="Livewire.dispatch('open-category-menu')"
+                        onclick="window.dispatchEvent(new CustomEvent('open-category-menu'))"
                         class="inline-flex items-center justify-center rounded-lg p-1.5 text-[#ed7e0f] transition hover:bg-orange-50"
                         aria-label="Toutes les catégories"
                     >
@@ -221,6 +216,9 @@
 
         {{-- Menu latéral Catégories par genre (consomme GET /api/current/gender/{id}) --}}
         @livewire(\App\Modules\Client\Livewire\CategoryMenuDrawer::class)
+
+        {{-- Recherche plein écran mobile (calquée sur search.tsx) --}}
+        @livewire(\App\Modules\Client\Livewire\MobileSearchModal::class)
 
         {{-- Contenu principal --}}
         <main class="flex-1 pb-20 md:pb-0">

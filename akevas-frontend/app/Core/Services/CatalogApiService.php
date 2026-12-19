@@ -294,6 +294,47 @@ class CatalogApiService
     }
 
     /**
+     * Charge les boutiques paginées depuis GET /api/all/shops?page={page}.
+     *
+     * @return array{items: list<array<string, mixed>>, meta: array<string, mixed>}
+     */
+    public function getPaginatedShops(int $page = 1): array
+    {
+        $page = max(1, $page);
+        $cacheKey = "akevas.bff.shops.page.{$page}";
+        $cached = Cache::get($cacheKey);
+        if (is_array($cached) && !empty($cached['items'])) {
+            return $cached;
+        }
+
+        $response = $this->api->get('all/shops', ['page' => $page]);
+        if ($response->failed() || !is_array($response->data)) {
+            return ['items' => [], 'meta' => ['current_page' => $page, 'last_page' => 1, 'total' => 0]];
+        }
+
+        if (array_is_list($response->data)) {
+            $result = [
+                'items' => $response->data,
+                'meta' => ['current_page' => $page, 'last_page' => 1, 'total' => count($response->data)],
+            ];
+        } else {
+            $items = is_array($response->data['data'] ?? null) ? array_values($response->data['data']) : [];
+            $meta = is_array($response->data['meta'] ?? null) ? $response->data['meta'] : [
+                'current_page' => (int) ($response->data['current_page'] ?? $page),
+                'last_page' => (int) ($response->data['last_page'] ?? 1),
+                'total' => (int) ($response->data['total'] ?? count($items)),
+            ];
+            $result = ['items' => $items, 'meta' => $meta];
+        }
+
+        if (!empty($result['items'])) {
+            Cache::put($cacheKey, $result, (int) config('akevas.cache.catalog_ttl', 300));
+        }
+
+        return $result;
+    }
+
+    /**
      * Charge en parallèle les détails d'une boutique, ses avis et son nombre de ventes.
      *
      * @return array{shop: array<string, mixed>|null, reviews: list<array<string, mixed>>, salesCount: int}

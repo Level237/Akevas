@@ -15,31 +15,57 @@ class ShopController extends Controller
 
     public function index(Request $request): View
     {
-        $shops = $this->catalog->getAllShops();
+        $page = max(1, (int) $request->query('page', 1));
+        $paginated = $this->catalog->getPaginatedShops($page);
+        $shops = $paginated['items'];
+        $meta = $paginated['meta'];
+
         $search = trim((string) $request->query('q', ''));
-        $town = trim((string) $request->query('town', ''));
+        $selectedCategory = trim((string) $request->query('category', ''));
+        $sort = (string) $request->query('sort', 'allShops');
+        $premiumOnly = $request->boolean('premium');
 
         if ($search !== '') {
             $needle = mb_strtolower($search);
             $shops = array_values(array_filter(
                 $shops,
                 fn (array $s): bool => str_contains(mb_strtolower((string) ($s['shop_name'] ?? '')), $needle)
+                    || str_contains(mb_strtolower((string) ($s['shop_key'] ?? '')), $needle)
                     || str_contains(mb_strtolower((string) ($s['shop_description'] ?? '')), $needle),
             ));
         }
 
-        if ($town !== '') {
-            $townLower = mb_strtolower($town);
+        if ($selectedCategory !== '') {
+            $catLower = mb_strtolower($selectedCategory);
             $shops = array_values(array_filter(
                 $shops,
-                fn (array $s): bool => mb_strtolower((string) ($s['town'] ?? '')) === $townLower,
+                function (array $s) use ($catLower): bool {
+                    foreach ((array) ($s['categories'] ?? []) as $cat) {
+                        $name = mb_strtolower((string) ($cat['category_name'] ?? $cat['name'] ?? ''));
+                        $id = (string) ($cat['id'] ?? '');
+                        if ($name === $catLower || $id === $catLower) {
+                            return true;
+                        }
+                    }
+
+                    return false;
+                },
             ));
+        }
+
+        if ($sort === 'rating') {
+            usort($shops, fn (array $a, array $b): int => ((float) ($b['review_average'] ?? 0)) <=> ((float) ($a['review_average'] ?? 0)));
+        } elseif ($sort === 'newest') {
+            usort($shops, fn (array $a, array $b): int => strcmp((string) ($b['created_at'] ?? ''), (string) ($a['created_at'] ?? '')));
         }
 
         return view('modules.client.shops.index', [
             'shops' => $shops,
+            'meta' => $meta,
             'search' => $search,
-            'selectedTown' => $town,
+            'selectedCategory' => $selectedCategory,
+            'sort' => $sort,
+            'premiumOnly' => $premiumOnly,
             'genders' => $this->catalog->getGenders(),
             'categories' => $this->catalog->getRootCategories(),
         ]);

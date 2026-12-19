@@ -27,6 +27,12 @@ class CategoryMenuDrawer extends Component
         $this->loadGenderCategories($this->activeGenderId, $catalog);
     }
 
+    public function ensureLoaded(CatalogApiService $catalog): void
+    {
+        $this->open = true;
+        $this->loadGenderCategories($this->activeGenderId, $catalog);
+    }
+
     public function selectGender(int $genderId, CatalogApiService $catalog): void
     {
         $this->activeGenderId = $genderId;
@@ -44,10 +50,18 @@ class CategoryMenuDrawer extends Component
             return;
         }
 
-        $genderData = $catalog->getCurrentGender($genderId);
+        // Endpoint léger dédié aux catégories (sans charger boutiques ni produits)
+        $genderData = $catalog->getGenderWithCategories($genderId);
         $categories = is_array($genderData['categories'] ?? null)
             ? array_values($genderData['categories'])
             : [];
+
+        if (empty($categories)) {
+            $fallback = $catalog->getCurrentGender($genderId);
+            $categories = is_array($fallback['categories'] ?? null)
+                ? array_values($fallback['categories'])
+                : [];
+        }
 
         $this->categoriesByGender[$genderId] = $categories;
     }
@@ -55,6 +69,7 @@ class CategoryMenuDrawer extends Component
     public function render(): View
     {
         return view('modules.client.livewire.category-menu-drawer', [
+            'isLoaded' => array_key_exists($this->activeGenderId, $this->categoriesByGender),
             'categories' => $this->categoriesByGender[$this->activeGenderId] ?? [],
         ]);
     }
