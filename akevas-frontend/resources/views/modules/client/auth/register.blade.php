@@ -55,61 +55,44 @@
         </aside>
 
         {{-- Colonne droite : Formulaire d'inscription --}}
-        <div class="flex flex-1 flex-col lg:w-1/2">
-            {{-- Header retour mobile --}}
-            <div class="flex items-center gap-2 border-b border-slate-100 bg-white px-4 py-3.5 lg:hidden">
+        <div class="flex flex-1 flex-col bg-white lg:w-1/2">
+            {{-- Lien retour discret --}}
+            <div class="flex items-center justify-between px-5 pt-5 sm:px-8 sm:pt-6">
                 <a
                     href="{{ route('client.home') }}"
                     wire:navigate
-                    class="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-200"
+                    class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-slate-900"
                 >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
                     </svg>
-                    <span>Retour</span>
+                    <span>Retour à la boutique</span>
+                </a>
+
+                <a href="{{ route('client.home') }}" wire:navigate class="lg:hidden">
+                    <img src="{{ asset('images/favicon.png') }}" alt="Akevas" class="h-8 w-auto">
                 </a>
             </div>
 
-            {{-- Bouton retour desktop --}}
-            <div class="hidden px-6 pt-6 lg:flex">
-                <a
-                    href="{{ route('client.home') }}"
-                    wire:navigate
-                    class="inline-flex items-center gap-2 rounded-xl bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-200"
-                >
-                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                    </svg>
-                    <span>Accueil</span>
-                </a>
-            </div>
-
-            {{-- Contenu du formulaire --}}
+            {{-- Formulaire centré verticalement --}}
             <div class="flex flex-1 items-center justify-center px-5 py-8 sm:px-8 lg:px-12">
-                <div class="w-full max-w-xl">
-                    {{-- En-tête mobile --}}
-                    <div class="mb-7 text-center lg:hidden">
-                        <div class="mb-3 flex items-center justify-center gap-2.5">
-                            <img src="{{ asset('images/favicon.png') }}" alt="Akevas" class="h-11 w-auto">
-                            <div class="text-left">
-                                <p class="text-xl font-bold leading-none text-slate-900">Akevas</p>
-                                <p class="text-xs text-slate-500">Marketplace</p>
-                            </div>
-                        </div>
-                        <h1 class="text-2xl font-bold text-slate-900">Créer votre compte</h1>
-                        <p class="mt-1 text-sm text-slate-500">Rejoignez notre communauté</p>
-                    </div>
-
-                    {{-- En-tête desktop --}}
-                    <div class="mb-8 hidden text-center lg:block">
-                        <h1 class="text-3xl font-bold text-slate-900">Créer votre compte</h1>
-                        <p class="mt-1.5 text-sm text-slate-500">Commencez votre aventure en quelques étapes simples</p>
+                <div class="w-full max-w-[460px]">
+                    <div class="mb-7">
+                        <h1 class="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+                            Créer un compte
+                        </h1>
+                        <p class="mt-1.5 text-sm text-slate-500">
+                            Déjà inscrit ?
+                            <a href="{{ route('client.login') }}" wire:navigate class="font-medium text-[#ed7e0f] hover:underline">
+                                Se connecter
+                            </a>
+                        </p>
                     </div>
 
                     <form
                         method="POST"
                         action="{{ route('client.register.submit') }}"
-                        class="space-y-5"
+                        class="space-y-4"
                         x-data="{
                             showPassword: false,
                             showConfirm: false,
@@ -130,74 +113,75 @@
                     >
                         @csrf
 
-                        {{-- Nom d'utilisateur & Email --}}
-                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        {{-- Nom complet & Email --}}
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                                <label for="userName" class="block text-sm font-medium text-slate-700">Nom d'utilisateur</label>
+                                <label for="userName" class="block text-xs font-medium text-slate-700">Nom complet</label>
                                 <input
                                     id="userName"
                                     name="userName"
                                     type="text"
                                     value="{{ old('userName') }}"
                                     required
-                                    placeholder="John Doe"
-                                    class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/20"
+                                    autocomplete="name"
+                                    placeholder="Paul Mbarga"
+                                    class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
                                 >
                                 @error('userName') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                             </div>
 
                             <div>
-                                <label for="email" class="block text-sm font-medium text-slate-700">Email</label>
+                                <label for="email" class="block text-xs font-medium text-slate-700">Adresse email</label>
                                 <input
                                     id="email"
                                     name="email"
                                     type="email"
                                     value="{{ old('email') }}"
                                     required
-                                    placeholder="john@example.com"
-                                    class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/20"
+                                    autocomplete="email"
+                                    placeholder="paul@exemple.com"
+                                    class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
                                 >
                                 @error('email') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                             </div>
                         </div>
 
-                        {{-- Téléphone (+237) & Ville --}}
-                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-                            <div>
-                                <label for="phone_number" class="block text-sm font-medium text-slate-700">Téléphone</label>
-                                <div class="mt-1.5 flex items-center rounded-xl border border-slate-200 bg-white transition focus-within:border-[#ed7e0f] focus-within:ring-2 focus-within:ring-[#ed7e0f]/20">
-                                    <span class="flex h-12 w-10 shrink-0 items-center justify-center rounded-l-xl border-r border-slate-200 bg-slate-50 text-sm select-none" aria-label="Cameroun">
-                                        🇨🇲
-                                    </span>
-                                    <span class="flex h-12 shrink-0 items-center bg-slate-50 px-2.5 text-xs font-semibold text-slate-700 select-none">
-                                        +237
-                                    </span>
-                                    <input
-                                        id="phone_number"
-                                        name="phone_number"
-                                        type="tel"
-                                        inputmode="numeric"
-                                        required
-                                        x-model="phone"
-                                        @input="sanitizePhone()"
-                                        placeholder="6XX XXX XXX"
-                                        class="h-12 flex-1 rounded-r-xl border-0 bg-transparent px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0"
-                                    >
-                                </div>
-                                @error('phone_number') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        {{-- Téléphone (+237) --}}
+                        <div>
+                            <label for="phone_number" class="block text-xs font-medium text-slate-700">Numéro de téléphone</label>
+                            <div class="mt-1.5 flex items-center rounded-lg border border-slate-300 bg-white transition focus-within:border-[#ed7e0f] focus-within:ring-2 focus-within:ring-[#ed7e0f]/15">
+                                <span class="flex h-11 shrink-0 items-center border-r border-slate-200 bg-slate-50 px-3 text-xs font-semibold text-slate-600 select-none rounded-l-lg">
+                                    +237
+                                </span>
+                                <input
+                                    id="phone_number"
+                                    name="phone_number"
+                                    type="tel"
+                                    inputmode="numeric"
+                                    autocomplete="tel"
+                                    required
+                                    x-model="phone"
+                                    @input="sanitizePhone()"
+                                    placeholder="6XX XXX XXX"
+                                    class="h-11 flex-1 rounded-r-lg border-0 bg-transparent px-3.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-0"
+                                >
                             </div>
+                            @error('phone_number') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                        </div>
 
+                        {{-- Ville & Quartier côte à côte --}}
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                                <label for="town_id" class="block text-sm font-medium text-slate-700">Ville</label>
+                                <label for="town_id" class="block text-xs font-medium text-slate-700">Ville</label>
                                 @if(!empty($towns))
                                     <select
                                         id="town_id"
                                         name="town_id"
                                         x-model="selectedTownId"
                                         @change="selectedResidence = ''"
-                                        class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/20"
+                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
                                     >
-                                        <option value="">Sélectionnez une ville</option>
+                                        <option value="">Choisir une ville</option>
                                         @foreach($towns as $town)
                                             @php
                                                 $tId = (string) ($town['id'] ?? '');
@@ -214,46 +198,45 @@
                                         name="town_id"
                                         type="text"
                                         placeholder="Douala"
-                                        class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none"
+                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
                                     >
                                 @endif
                             </div>
-                        </div>
 
-                        {{-- Quartier (envoyé comme `residence` à POST /api/register) --}}
-                        <div>
-                            <label for="residence" class="block text-sm font-medium text-slate-700">Quartier</label>
-                            @if(!empty($quarters))
-                                <select
-                                    id="residence"
-                                    name="residence"
-                                    x-model="selectedResidence"
-                                    required
-                                    class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/20"
-                                >
-                                    <option value="">Sélectionnez un quartier</option>
-                                    <template x-for="quarter in filteredQuarters" :key="quarter.id ?? quarter.quarter_name">
-                                        <option :value="String(quarter.id ?? quarter.quarter_name)" x-text="quarter.quarter_name ?? quarter.name"></option>
-                                    </template>
-                                </select>
-                            @else
-                                <input
-                                    id="residence"
-                                    name="residence"
-                                    type="text"
-                                    value="{{ old('residence') }}"
-                                    required
-                                    placeholder="Bonapriso, Akwa, Bastos..."
-                                    class="mt-1.5 h-12 w-full rounded-xl border border-slate-200 bg-white px-4 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/20"
-                                >
-                            @endif
-                            @error('residence') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            <div>
+                                <label for="residence" class="block text-xs font-medium text-slate-700">Quartier</label>
+                                @if(!empty($quarters))
+                                    <select
+                                        id="residence"
+                                        name="residence"
+                                        x-model="selectedResidence"
+                                        required
+                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
+                                    >
+                                        <option value="">Choisir un quartier</option>
+                                        <template x-for="quarter in filteredQuarters" :key="quarter.id ?? quarter.quarter_name">
+                                            <option :value="String(quarter.id ?? quarter.quarter_name)" x-text="quarter.quarter_name ?? quarter.name"></option>
+                                        </template>
+                                    </select>
+                                @else
+                                    <input
+                                        id="residence"
+                                        name="residence"
+                                        type="text"
+                                        value="{{ old('residence') }}"
+                                        required
+                                        placeholder="Bonapriso, Bastos..."
+                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
+                                    >
+                                @endif
+                                @error('residence') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                            </div>
                         </div>
 
                         {{-- Mot de passe & Confirmation --}}
-                        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                             <div>
-                                <label for="password" class="block text-sm font-medium text-slate-700">Mot de passe</label>
+                                <label for="password" class="block text-xs font-medium text-slate-700">Mot de passe</label>
                                 <div class="relative mt-1.5">
                                     <input
                                         id="password"
@@ -261,8 +244,8 @@
                                         :type="showPassword ? 'text' : 'password'"
                                         required
                                         autocomplete="new-password"
-                                        placeholder="••••••••"
-                                        class="h-12 w-full rounded-xl border border-slate-200 bg-white pl-4 pr-11 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/20"
+                                        placeholder="6 caractères min."
+                                        class="h-11 w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
                                     >
                                     <button
                                         type="button"
@@ -271,11 +254,11 @@
                                         tabindex="-1"
                                         aria-label="Afficher le mot de passe"
                                     >
-                                        <svg x-show="!showPassword" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <svg x-show="!showPassword" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                                         </svg>
-                                        <svg x-show="showPassword" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <svg x-show="showPassword" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />
                                         </svg>
                                     </button>
@@ -284,7 +267,7 @@
                             </div>
 
                             <div>
-                                <label for="password_confirmation" class="block text-sm font-medium text-slate-700">Confirmer le mot de passe</label>
+                                <label for="password_confirmation" class="block text-xs font-medium text-slate-700">Confirmer</label>
                                 <div class="relative mt-1.5">
                                     <input
                                         id="password_confirmation"
@@ -292,8 +275,8 @@
                                         :type="showConfirm ? 'text' : 'password'"
                                         required
                                         autocomplete="new-password"
-                                        placeholder="••••••••"
-                                        class="h-12 w-full rounded-xl border border-slate-200 bg-white pl-4 pr-11 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/20"
+                                        placeholder="Répéter le mot de passe"
+                                        class="h-11 w-full rounded-lg border border-slate-300 bg-white pl-3.5 pr-10 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
                                     >
                                     <button
                                         type="button"
@@ -302,11 +285,11 @@
                                         tabindex="-1"
                                         aria-label="Afficher la confirmation"
                                     >
-                                        <svg x-show="!showConfirm" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <svg x-show="!showConfirm" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178Z" />
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
                                         </svg>
-                                        <svg x-show="showConfirm" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                                        <svg x-show="showConfirm" x-cloak class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 0 0 1.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.451 10.451 0 0 1 12 4.5c4.756 0 8.773 3.162 10.065 7.498a10.522 10.522 0 0 1-4.293 5.774M6.228 6.228 3 3m3.228 3.228 3.65 3.65m7.894 7.894L21 21m-3.228-3.228-3.65-3.65m0 0a3 3 0 1 0-4.243-4.243m4.242 4.242L9.88 9.88" />
                                         </svg>
                                     </button>
@@ -315,7 +298,7 @@
                         </div>
 
                         {{-- Acceptation CGU --}}
-                        <label class="flex cursor-pointer items-start gap-2.5 text-xs text-slate-600 sm:text-sm">
+                        <label class="flex cursor-pointer items-start gap-2.5 pt-1 text-xs leading-relaxed text-slate-600">
                             <input
                                 type="checkbox"
                                 name="accept_terms"
@@ -325,32 +308,21 @@
                             >
                             <span>
                                 J'accepte les
-                                <a href="{{ url('/terms-of-use') }}" class="font-medium text-[#ed7e0f] hover:underline">conditions générales d'utilisation</a>
+                                <a href="{{ url('/terms-of-use') }}" class="text-slate-800 underline hover:text-[#ed7e0f]">conditions d'utilisation</a>
                                 et la
-                                <a href="{{ url('/privacy-policy') }}" class="font-medium text-[#ed7e0f] hover:underline">politique de confidentialité</a>.
+                                <a href="{{ url('/privacy-policy') }}" class="text-slate-800 underline hover:text-[#ed7e0f]">politique de confidentialité</a>.
                             </span>
                         </label>
 
                         <button
                             type="submit"
                             :disabled="submitting"
-                            class="flex h-12 w-full items-center justify-center rounded-xl bg-[#ed7e0f] px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-[#d66a00] disabled:opacity-70 sm:text-base"
+                            class="mt-2 flex h-11 w-full items-center justify-center rounded-lg bg-[#ed7e0f] px-4 text-sm font-semibold text-white transition hover:bg-[#d66a00] disabled:opacity-70"
                         >
                             <span x-show="!submitting">Créer mon compte</span>
-                            <span x-show="submitting" x-cloak class="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
+                            <span x-show="submitting" x-cloak class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
                         </button>
                     </form>
-
-                    {{-- Footer liens --}}
-                    <div class="mt-7 flex items-center justify-center gap-4 text-xs sm:text-sm">
-                        <a href="{{ route('client.login') }}" wire:navigate class="font-medium text-[#ed7e0f] hover:underline">
-                            Déjà inscrit ? Connexion
-                        </a>
-                        <span class="h-4 w-px bg-slate-200"></span>
-                        <a href="{{ url('/terms-of-use') }}" class="text-slate-500 hover:text-slate-800 hover:underline">
-                            Conditions générales
-                        </a>
-                    </div>
                 </div>
             </div>
         </div>
