@@ -31,4 +31,24 @@ class PaymentApiService
             'transaction_ref' => $transactionRef,
         ]);
     }
+
+    /**
+     * Récupère les détails d'un paiement / reçu par référence (GET /api/v1/show/payment/{ref}).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function showPaymentByReference(string $ref): ?array
+    {
+        $response = $this->api->for(Portal::Client)->get('v1/show/payment/'.rawurlencode($ref));
+        if ($response->failed() || !is_array($response->data)) {
+            return null;
+        }
+
+        $data = is_array($response->data['data'] ?? null) ? $response->data['data'] : $response->data;
+        if (empty($data) || (int) ($data['code'] ?? 200) === 404) {
+            return null;
+        }
+
+        return $data;
+    }
 }

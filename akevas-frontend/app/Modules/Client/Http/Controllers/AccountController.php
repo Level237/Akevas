@@ -7,6 +7,7 @@ use App\Core\Auth\PortalSessionManager;
 use App\Core\Services\CartSessionService;
 use App\Core\Services\CatalogApiService;
 use App\Core\Services\CustomerApiService;
+use App\Core\Services\PaymentApiService;
 use App\Core\Support\OrderNormalizer;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
@@ -19,6 +20,7 @@ class AccountController extends Controller
         private readonly CustomerApiService $customer,
         private readonly CatalogApiService $catalog,
         private readonly CartSessionService $cart,
+        private readonly PaymentApiService $payments,
         private readonly PortalSessionManager $sessions,
     ) {}
 
@@ -80,6 +82,58 @@ class AccountController extends Controller
         return view('modules.client.account.order-detail', [
             'user' => $user,
             'order' => OrderNormalizer::normalize($rawOrder),
+            'genders' => $this->catalog->getGenders(),
+            'categories' => $this->catalog->getRootCategories(),
+        ]);
+    }
+
+    public function showReceipt(string $ref): View
+    {
+        $payment = $this->payments->showPaymentByReference($ref);
+        if (!$payment) {
+            abort(404, 'Reçu de paiement introuvable.');
+        }
+
+        $rawOrders = [];
+        if (isset($payment['order']) && is_array($payment['order'])) {
+            $rawOrders = array_is_list($payment['order']) ? $payment['order'] : [$payment['order']];
+        }
+
+        $orders = OrderNormalizer::normalizeList($rawOrders);
+        $mainOrder = $orders[0] ?? [];
+
+        $allItems = [];
+        $itemsSubtotal = 0.0;
+        foreach ($orders as $ord) {
+            foreach ($ord['items'] ?? [] as $item) {
+                $allItems[] = $item;
+                $itemsSubtotal += (float) ($item['total'] ?? 0);
+            }
+        }
+
+        $shippingFee = (float) ($mainOrder['shipping_fee'] ?? 0);
+        $taxAmount = round($itemsSubtotal * 0.03);
+        $totalAmount = (float) ($payment['price'] ?? ($itemsSubtotal + $shippingFee + $taxAmount));
+
+        // Génération déterministe des barres du code-barres à partir du hash MD5 de la référence
+        $hash = md5($ref);
+        $bars = [];
+        for ($i = 0; $i < 32; $i++) {
+            $bars[] = hexdec($hash[$i]) >= 8 ? 3 : 1.5;
+        }
+
+        return view('modules.client.account.receipt', [
+            'user' => $this->customer->currentUser() ?? $this->sessions->user(Portal::Client) ?? [],
+            'payment' => $payment,
+            'ref' => (string) ($payment['transaction_ref'] ?? $ref),
+            'orders' => $orders,
+            'mainOrder' => $mainOrder,
+            'allItems' => $allItems,
+            'itemsSubtotal' => $itemsSubtotal,
+            'shippingFee' => $shippingFee,
+            'taxAmount' => $taxAmount,
+            'totalAmount' => $totalAmount,
+            'bars' => $bars,
             'genders' => $this->catalog->getGenders(),
             'categories' => $this->catalog->getRootCategories(),
         ]);

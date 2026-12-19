@@ -142,4 +142,76 @@ class ClientCartAndCheckoutTest extends TestCase
         $this->assertSame(1, $cart->totalQuantity());
         $this->assertSame(26000.0, $cart->subtotal());
     }
+
+    public function test_payment_receipt_page_renders_payment_and_items_from_api(): void
+    {
+        Http::fake([
+            '*/v1/show/payment/TX-900' => Http::response([
+                'transaction_ref' => 'TX-900',
+                'user' => 'Amina Chantal',
+                'price' => 32400,
+                'payment_of' => 'Achat produits',
+                'order' => [[
+                    'id' => 900,
+                    'status' => '1',
+                    'userName' => 'Amina Chantal',
+                    'userPhone' => '699000111',
+                    'quarter_delivery' => 'Akwa',
+                    'fee_of_shipping' => 1500,
+                    'created_at' => '2026-12-19T12:00:00Z',
+                    'order_details' => [[
+                        'id' => 1,
+                        'quantity' => 2,
+                        'price' => 15000,
+                        'product' => [
+                            'product_name' => 'Robe Wax Premium',
+                            'product_price' => 15000,
+                            'product_profile' => 'https://api.akevas.com/storage/robe.jpg',
+                        ],
+                    ]],
+                ]],
+            ]),
+            '*/v1/current/user' => Http::response(['id' => 99, 'userName' => 'Amina Chantal']),
+            '*/all/genders' => Http::response(['data' => []]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+        ]);
+
+        // Authentifier le portail client en session
+        app(\App\Core\Auth\PortalSessionManager::class)->store(
+            portal: \App\Core\Auth\Portal::Client,
+            accessToken: 'fake-token',
+            refreshToken: null,
+            user: ['id' => 99, 'name' => 'Amina Chantal', 'role_id' => 3],
+            expiresIn: 3600,
+        );
+
+        $this->get('http://akevas.test/orders/receipt/TX-900')
+            ->assertOk()
+            ->assertSee('Reçu de paiement')
+            ->assertSee('TX-900')
+            ->assertSee('Amina Chantal')
+            ->assertSee('Robe Wax Premium')
+            ->assertSee('32 400 FCFA');
+    }
+
+    public function test_payment_return_status_pages_render_correctly(): void
+    {
+        Http::fake([
+            '*/all/genders' => Http::response(['data' => []]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+        ]);
+
+        $this->get('http://akevas.test/payment/success?ref=TX-100')
+            ->assertOk()
+            ->assertSee('Paiement confirmé')
+            ->assertSee('TX-100');
+
+        $this->get('http://akevas.test/payment/cancel')
+            ->assertOk()
+            ->assertSee('Paiement annulé');
+
+        $this->get('http://akevas.test/payment/error')
+            ->assertOk()
+            ->assertSee('Échec du paiement');
+    }
 }

@@ -26,6 +26,9 @@ Route::domain(config('akevas.domains.client'))
         Route::get('/shops', [ShopController::class, 'index'])->name('shops.index');
         Route::get('/shop/{id}', [ShopController::class, 'show'])->name('shops.show');
         Route::get('/cart', [CartController::class, 'index'])->name('cart');
+        Route::get('/payment/success', [CheckoutController::class, 'success'])->name('payment.success');
+        Route::get('/payment/cancel', [CheckoutController::class, 'cancel'])->name('payment.cancel');
+        Route::get('/payment/error', [CheckoutController::class, 'error'])->name('payment.error');
 
         // Authentification, Inscription & Mot de passe oublié OTP
         Route::middleware('portal.guest:client')->group(function (): void {
@@ -45,6 +48,8 @@ Route::domain(config('akevas.domains.client'))
         Route::middleware('portal.auth:client')->group(function (): void {
             Route::get('/account', [AccountController::class, 'index'])->name('account');
             Route::get('/orders', [AccountController::class, 'orders'])->name('orders');
+            Route::get('/orders/receipt/{ref}', [AccountController::class, 'showReceipt'])->name('orders.receipt');
+            Route::get('/user/payment/{ref}', [AccountController::class, 'showReceipt'])->name('payment.ticket');
             Route::get('/orders/{id}', [AccountController::class, 'showOrder'])->name('orders.show');
             Route::get('/profile', [AccountController::class, 'profile'])->name('profile');
             Route::post('/profile', [AccountController::class, 'updateProfile'])->name('profile.update');
