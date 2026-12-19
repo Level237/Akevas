@@ -20,6 +20,12 @@ class PortalAuthController extends Controller
         /** @var Portal $portal */
         $portal = $request->attributes->get('portal');
 
+        if ($portal === Portal::Client) {
+            return view('modules.client.auth.login', [
+                'portal' => $portal,
+            ]);
+        }
+
         return view('modules.auth.login', [
             'portal' => $portal,
         ]);
@@ -35,9 +41,11 @@ class PortalAuthController extends Controller
             'password' => ['required', 'string'],
         ]);
 
+        $cleanPhone = preg_replace('/^\+?237\s*/', '', trim($validated['phone_number'])) ?? trim($validated['phone_number']);
+
         $response = $this->auth->login(
             portal: $portal,
-            phoneNumber: $validated['phone_number'],
+            phoneNumber: $cleanPhone,
             password: $validated['password'],
         );
 

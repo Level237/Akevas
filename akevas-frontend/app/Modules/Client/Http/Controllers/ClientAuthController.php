@@ -20,23 +20,26 @@ class ClientAuthController extends Controller
     {
         return view('modules.client.auth.register', [
             'towns' => $this->geo->getTowns(),
+            'quarters' => $this->geo->getQuarters(),
         ]);
     }
 
     public function register(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'userName' => ['required', 'string', 'max:100'],
+            'userName' => ['required', 'string', 'min:3', 'max:100'],
             'email' => ['required', 'email', 'max:150'],
-            'phone_number' => ['required', 'string', 'max:30'],
+            'phone_number' => ['required', 'string', 'min:8', 'max:30'],
             'residence' => ['required', 'string', 'max:150'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'password' => ['required', 'string', 'min:6', 'confirmed'],
         ]);
+
+        $cleanPhone = preg_replace('/^\+?237\s*/', '', trim($validated['phone_number'])) ?? trim($validated['phone_number']);
 
         $response = $this->auth->registerClient([
             'userName' => $validated['userName'],
             'email' => $validated['email'],
-            'phone_number' => $validated['phone_number'],
+            'phone_number' => $cleanPhone,
             'residence' => $validated['residence'],
             'password' => $validated['password'],
         ]);
