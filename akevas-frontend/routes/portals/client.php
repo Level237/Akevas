@@ -22,6 +22,7 @@ Route::domain(config('akevas.domains.client'))
         Route::get('/produit/{productUrl}', [ProductController::class, 'show'])->name('products.show');
         Route::get('/c/{url}', [CatalogController::class, 'category'])->name('categories.show');
         Route::get('/_categories/{id}/children', [CatalogController::class, 'categoryChildren'])->name('categories.children');
+        Route::get('/_geo/locations', [ClientAuthController::class, 'locations'])->name('geo.locations');
         Route::get('/home', [CatalogController::class, 'genderHome'])->name('gender.home');
         Route::get('/gender/{id}', [CatalogController::class, 'gender'])->name('gender.show');
         Route::get('/shops', [ShopController::class, 'index'])->name('shops.index');

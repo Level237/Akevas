@@ -55,9 +55,7 @@
                     class="inline-flex items-center justify-center rounded-lg p-1.5 text-slate-900 transition hover:bg-slate-100"
                     aria-label="Menu"
                 >
-                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                    </svg>
+                    <i class="fa-solid fa-bars text-lg" aria-hidden="true"></i>
                 </button>
 
                 <a
@@ -76,19 +74,19 @@
                         class="inline-flex items-center justify-center rounded-full p-2 text-slate-800 transition hover:bg-slate-100 hover:text-[#ed7e0f]"
                         aria-label="Rechercher"
                     >
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                        </svg>
+                        <i class="fa-solid fa-magnifying-glass text-base" aria-hidden="true"></i>
                     </button>
 
                     <a
                         href="{{ $portalAuthenticated ? route('client.account') : route('client.login') }}"
-                        class="inline-flex items-center justify-center rounded-full p-2 text-slate-800 transition hover:bg-slate-100 hover:text-[#ed7e0f]"
+                        class="inline-flex items-center justify-center rounded-full {{ $portalAuthenticated ? 'p-1' : 'p-2 text-slate-800 hover:text-[#ed7e0f]' }} transition hover:bg-slate-100"
                         aria-label="{{ $portalAuthenticated ? 'Mon compte' : 'Connexion' }}"
                     >
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                        </svg>
+                        @if($portalAuthenticated)
+                            <x-user.avatar :user="$portalUser" size="xs" />
+                        @else
+                            <i class="fa-regular fa-user text-lg" aria-hidden="true"></i>
+                        @endif
                     </a>
 
                     @livewire(\App\Modules\Client\Livewire\CartBadge::class)
@@ -128,36 +126,74 @@
                     </nav>
 
                     <div class="flex items-center gap-3">
-                        {{-- Icône Compte / Menu utilisateur --}}
+                        {{-- Icône Compte / Avatar & Menu utilisateur --}}
                         @if($portalAuthenticated)
+                            @php
+                                $headerUserName = trim((string) ($portalUser['userName'] ?? $portalUser['name'] ?? 'Mon compte'));
+                                $headerUserSub = trim((string) ($portalUser['email'] ?? $portalUser['phone_number'] ?? ''));
+                            @endphp
                             <div class="relative" x-data="{ userMenu: false }" @click.outside="userMenu = false">
                                 <button
                                     type="button"
                                     @click="userMenu = !userMenu"
-                                    class="inline-flex items-center justify-center rounded-full p-2 text-slate-800 transition hover:bg-slate-100 hover:text-[#ed7e0f]"
+                                    class="inline-flex items-center gap-1.5 rounded-full p-1 pr-2 text-slate-800 transition hover:bg-slate-100"
                                     aria-label="Mon compte"
                                 >
-                                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                                    </svg>
+                                    <x-user.avatar :user="$portalUser" size="sm" />
+                                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 transition-transform" :class="userMenu ? 'rotate-180' : ''" aria-hidden="true"></i>
                                 </button>
                                 <div
                                     x-show="userMenu"
                                     x-cloak
-                                    class="absolute right-0 mt-2 w-48 rounded-xl border border-slate-200 bg-white py-2 shadow-lg"
+                                    x-transition:enter="transition ease-out duration-150"
+                                    x-transition:enter-start="opacity-0 translate-y-1"
+                                    x-transition:enter-end="opacity-100 translate-y-0"
+                                    class="absolute right-0 z-50 mt-2 w-64 rounded-xl border border-slate-200 bg-white py-2 shadow-xl"
                                 >
-                                    <div class="border-b border-slate-100 px-4 py-2">
-                                        <p class="truncate text-xs font-semibold text-slate-900">{{ $portalUser['name'] ?? 'Mon compte' }}</p>
+                                    <div class="flex items-center gap-3 border-b border-slate-100 px-4 py-3">
+                                        <x-user.avatar :user="$portalUser" size="sm" />
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm font-semibold text-slate-900">{{ $headerUserName }}</p>
+                                            @if($headerUserSub !== '')
+                                                <p class="truncate text-xs text-slate-500">{{ $headerUserSub }}</p>
+                                            @endif
+                                        </div>
                                     </div>
-                                    <div class="space-y-0.5 px-2 py-1 text-xs font-medium text-slate-700">
-                                        <a href="{{ route('client.account') }}" class="block rounded-lg px-2 py-1.5 hover:bg-slate-50">Tableau de bord</a>
-                                        <a href="{{ route('client.orders') }}" class="block rounded-lg px-2 py-1.5 hover:bg-slate-50">Mes commandes</a>
-                                        <a href="{{ route('client.profile') }}" class="block rounded-lg px-2 py-1.5 hover:bg-slate-50">Mon profil</a>
+
+                                    <div class="border-b border-slate-100 px-3 py-2.5">
+                                        <a
+                                            href="{{ route('client.account') }}"
+                                            class="flex w-full items-center justify-center gap-2 rounded-lg bg-[#ed7e0f] px-3 py-2 text-xs font-semibold text-white transition hover:bg-[#d66a00]"
+                                        >
+                                            <i class="fa-solid fa-gauge-high" aria-hidden="true"></i>
+                                            <span>Tableau de bord</span>
+                                        </a>
                                     </div>
-                                    <form method="POST" action="{{ route('client.logout') }}" class="border-t border-slate-100 px-2 pt-1">
+
+                                    <div class="space-y-0.5 px-2 py-1.5 text-sm text-slate-700">
+                                        <a href="{{ route('client.orders') }}" class="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-slate-50 hover:text-slate-900">
+                                            <i class="fa-solid fa-box w-4 text-center text-slate-400" aria-hidden="true"></i>
+                                            <span>Mes commandes</span>
+                                        </a>
+                                        <a href="{{ route('client.cart') }}" class="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-slate-50 hover:text-slate-900">
+                                            <i class="fa-solid fa-cart-shopping w-4 text-center text-slate-400" aria-hidden="true"></i>
+                                            <span>Mon panier</span>
+                                        </a>
+                                        <a href="{{ route('client.profile') }}" class="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-slate-50 hover:text-slate-900">
+                                            <i class="fa-solid fa-user w-4 text-center text-slate-400" aria-hidden="true"></i>
+                                            <span>Mon profil</span>
+                                        </a>
+                                        <a href="{{ url('/contact') }}" class="flex items-center gap-3 rounded-lg px-2.5 py-2 hover:bg-slate-50 hover:text-slate-900">
+                                            <i class="fa-solid fa-headset w-4 text-center text-slate-400" aria-hidden="true"></i>
+                                            <span>Contactez le support</span>
+                                        </a>
+                                    </div>
+
+                                    <form method="POST" action="{{ route('client.logout') }}" class="border-t border-slate-100 px-2 pt-1.5">
                                         @csrf
-                                        <button type="submit" class="w-full rounded-lg px-2 py-1.5 text-left text-xs font-medium text-red-600 hover:bg-red-50">
-                                            Déconnexion
+                                        <button type="submit" class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
+                                            <i class="fa-solid fa-right-from-bracket w-4 text-center" aria-hidden="true"></i>
+                                            <span>Déconnexion</span>
                                         </button>
                                     </form>
                                 </div>
@@ -168,9 +204,7 @@
                                 class="inline-flex items-center justify-center rounded-full p-2 text-slate-800 transition hover:bg-slate-100 hover:text-[#ed7e0f]"
                                 aria-label="Connexion"
                             >
-                                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
-                                </svg>
+                                <i class="fa-regular fa-user text-lg" aria-hidden="true"></i>
                             </a>
                         @endif
 
@@ -285,9 +319,7 @@
                         class="inline-flex items-center justify-center rounded-lg p-1.5 text-[#ed7e0f] transition hover:bg-orange-50"
                         aria-label="Toutes les catégories"
                     >
-                        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-                        </svg>
+                        <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
                     </button>
 
                     <nav class="no-scrollbar flex flex-1 items-center justify-center gap-6 overflow-x-auto px-6" aria-label="Catégories">
@@ -298,20 +330,15 @@
                                 @mouseenter="openCategory(cat)"
                                 @focus="openCategory(cat)"
                                 @click="activeCat = null"
-                                class="inline-flex h-11 shrink-0 items-center gap-1 text-[13px] font-medium transition"
+                                class="inline-flex h-11 shrink-0 items-center gap-1.5 text-[13px] font-medium transition"
                                 :class="activeCat && activeCat.url === cat.url ? 'text-[#ed7e0f]' : 'text-slate-700 hover:text-[#ed7e0f]'"
                             >
                                 <span x-text="cat.name"></span>
-                                <svg
-                                    class="h-3.5 w-3.5 transition-transform duration-200"
+                                <i
+                                    class="fa-solid fa-chevron-down text-[10px] transition-transform duration-200"
                                     :class="activeCat && activeCat.url === cat.url ? 'rotate-180 text-[#ed7e0f]' : 'text-slate-400'"
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    stroke-width="2"
-                                >
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" />
-                                </svg>
+                                    aria-hidden="true"
+                                ></i>
                             </a>
                         </template>
                     </nav>
@@ -395,7 +422,7 @@
                                         class="mt-4 inline-flex w-fit items-center gap-1.5 text-sm font-semibold text-[#ed7e0f] hover:underline"
                                     >
                                         <span>Voir la catégorie</span>
-                                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" /></svg>
+                                        <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i>
                                     </a>
                                 </div>
                             </div>
@@ -420,7 +447,7 @@
                                         <p class="text-lg font-bold leading-snug" x-text="activeCat ? `Collection ${activeCat.name}` : ''"></p>
                                         <span class="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-1.5 text-xs font-semibold text-slate-900 transition group-hover:bg-[#ed7e0f] group-hover:text-white">
                                             <span>Découvrir</span>
-                                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                                            <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
                                         </span>
                                     </div>
                                 </a>
@@ -453,9 +480,7 @@
             title="Besoin d'aide ?"
         >
             <span class="absolute right-0.5 top-0.5 h-2.5 w-2.5 rounded-full bg-[#ed7e0f] ring-2 ring-white"></span>
-            <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9.879 7.519c1.171-1.025 3.071-1.025 4.242 0 1.172 1.025 1.172 2.687 0 3.712-.203.179-.43.326-.67.442-.745.361-1.45.999-1.45 1.827v.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 5.25h.008v.008H12v-.008Z" />
-            </svg>
+            <i class="fa-solid fa-question text-lg" aria-hidden="true"></i>
         </a>
 
         {{-- Footer --}}
@@ -521,35 +546,39 @@
                     @if($isHomeNav)
                         <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
                     @endif
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75" /></svg>
+                    <i class="fa-solid fa-house text-[18px]" aria-hidden="true"></i>
                     <span>Accueil</span>
                 </a>
                 <a href="{{ route('client.shops.index') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isShopsNav ? 'text-[#ed7e0f]' : '' }}">
                     @if($isShopsNav)
                         <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
                     @endif
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614" /></svg>
+                    <i class="fa-solid fa-store text-[18px]" aria-hidden="true"></i>
                     <span>Boutiques</span>
                 </a>
                 <a href="{{ route('client.products.index') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isProductsNav ? 'text-[#ed7e0f]' : '' }}">
                     @if($isProductsNav)
                         <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
                     @endif
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z" /></svg>
+                    <i class="fa-solid fa-bag-shopping text-[18px]" aria-hidden="true"></i>
                     <span>Produits</span>
                 </a>
                 <a href="{{ route('client.cart') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isCartNav ? 'text-[#ed7e0f]' : '' }}">
                     @if($isCartNav)
                         <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
                     @endif
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272" /></svg>
+                    <i class="fa-solid fa-cart-shopping text-[18px]" aria-hidden="true"></i>
                     <span>Panier</span>
                 </a>
                 <a href="{{ $portalAuthenticated ? route('client.account') : route('client.login') }}" class="relative flex flex-col items-center gap-1 py-2 {{ $isAccountNav ? 'text-[#ed7e0f]' : '' }}">
                     @if($isAccountNav)
                         <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
                     @endif
-                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" /></svg>
+                    @if($portalAuthenticated)
+                        <x-user.avatar :user="$portalUser" size="xs" class="!h-5 !w-5 !text-[9px]" />
+                    @else
+                        <i class="fa-solid fa-user text-[18px]" aria-hidden="true"></i>
+                    @endif
                     <span>Compte</span>
                 </a>
             </div>

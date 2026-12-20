@@ -8,13 +8,6 @@
         $email = trim((string) ($user['email'] ?? ''));
         $rawPhone = trim((string) ($user['phone_number'] ?? ''));
         $cleanPhone = preg_replace('/^\+?237\s*/', '', $rawPhone) ?? $rawPhone;
-
-        $words = preg_split('/\s+/', $userName, -1, PREG_SPLIT_NO_EMPTY) ?: [];
-        $initials = '';
-        foreach (array_slice($words, 0, 2) as $word) {
-            $initials .= mb_strtoupper(mb_substr($word, 0, 1));
-        }
-        $initials = $initials !== '' ? $initials : 'CL';
     @endphp
 
     <div class="space-y-6">
@@ -26,16 +19,20 @@
         <div class="max-w-2xl rounded-xl border border-slate-200/70 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)] sm:p-7">
             {{-- Résumé identité --}}
             <div class="mb-6 flex items-center gap-4 border-b border-slate-100 pb-6">
-                <div class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#6E0A13] text-lg font-semibold text-white">
-                    {{ $initials }}
-                </div>
+                <x-user.avatar :user="$user" size="xl" bg="bg-[#6E0A13]" />
                 <div class="min-w-0">
                     <p class="truncate text-base font-semibold text-slate-900">{{ $userName }}</p>
                     @if($email !== '')
-                        <p class="truncate text-xs text-slate-500">{{ $email }}</p>
+                        <p class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
+                            <i class="fa-regular fa-envelope text-[11px]" aria-hidden="true"></i>
+                            <span class="truncate">{{ $email }}</span>
+                        </p>
                     @endif
                     @if($rawPhone !== '')
-                        <p class="truncate text-xs text-slate-500">{{ $rawPhone }}</p>
+                        <p class="mt-0.5 flex items-center gap-1.5 truncate text-xs text-slate-500">
+                            <i class="fa-solid fa-phone text-[10px]" aria-hidden="true"></i>
+                            <span class="truncate">{{ $rawPhone }}</span>
+                        </p>
                     @endif
                 </div>
             </div>
@@ -119,7 +116,10 @@
                         :disabled="submitting"
                         class="inline-flex h-11 w-full items-center justify-center rounded-lg bg-[#ed7e0f] px-6 text-sm font-semibold text-white transition hover:bg-[#d66a00] disabled:opacity-70 sm:w-auto"
                     >
-                        <span x-show="!submitting">Enregistrer les modifications</span>
+                        <span x-show="!submitting" class="inline-flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+                            <span>Enregistrer les modifications</span>
+                        </span>
                         <span x-show="submitting" x-cloak class="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent"></span>
                     </button>
                 </div>
@@ -131,9 +131,10 @@
             @csrf
             <button
                 type="submit"
-                class="w-full rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                class="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
             >
-                Se déconnecter
+                <i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i>
+                <span>Se déconnecter</span>
             </button>
         </form>
     </div>

@@ -61,6 +61,21 @@ class PortalSessionManager
         return is_array($user) ? $user : null;
     }
 
+    /**
+     * Fusionne les attributs mis à jour dans le profil utilisateur en session serveur.
+     *
+     * @param  array<string, mixed>  $attributes
+     */
+    public function updateUser(Portal $portal, array $attributes): void
+    {
+        $current = $this->user($portal);
+        if ($current === null) {
+            return;
+        }
+
+        Session::put("{$this->key($portal)}.user", array_merge($current, $attributes));
+    }
+
     public function check(Portal $portal): bool
     {
         $token = $this->accessToken($portal);

@@ -35,9 +35,7 @@
             {{-- Recherche & filtre statut --}}
             <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <div class="relative flex-1">
-                    <svg class="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" />
-                    </svg>
+                    <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400" aria-hidden="true"></i>
                     <input
                         type="search"
                         x-model="search"
@@ -66,9 +64,10 @@
                     <a
                         href="{{ route('client.products.index') }}"
                         wire:navigate
-                        class="mt-4 inline-flex items-center rounded-lg bg-[#ed7e0f] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#d66a00]"
+                        class="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#ed7e0f] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#d66a00]"
                     >
-                        Parcourir le catalogue
+                        <i class="fa-solid fa-bag-shopping" aria-hidden="true"></i>
+                        <span>Parcourir le catalogue</span>
                     </a>
                 </div>
             @else
@@ -87,9 +86,7 @@
                                     @if(!empty($order['thumbnail']))
                                         <img src="{{ $order['thumbnail'] }}" alt="Commande #{{ $order['id'] }}" class="h-full w-full object-cover" loading="lazy">
                                     @else
-                                        <svg class="h-6 w-6 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                            <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
-                                        </svg>
+                                        <i class="fa-solid fa-box text-lg text-slate-300" aria-hidden="true"></i>
                                     @endif
                                 </div>
 
@@ -138,9 +135,10 @@
                                 <a
                                     href="{{ route('client.orders.show', ['id' => $order['id']]) }}"
                                     wire:navigate
-                                    class="mt-1 inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#ed7e0f] hover:text-[#ed7e0f]"
+                                    class="mt-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition hover:border-[#ed7e0f] hover:text-[#ed7e0f]"
                                 >
-                                    Voir les détails
+                                    <span>Voir les détails</span>
+                                    <i class="fa-solid fa-arrow-right text-[10px]" aria-hidden="true"></i>
                                 </a>
                             </div>
                         </article>

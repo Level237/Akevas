@@ -26,6 +26,12 @@ class PortalAuthController extends Controller
             ]);
         }
 
+        if ($portal === Portal::Seller) {
+            return view('modules.seller.auth.login', [
+                'portal' => $portal,
+            ]);
+        }
+
         return view('modules.auth.login', [
             'portal' => $portal,
         ]);

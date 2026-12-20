@@ -98,17 +98,57 @@
                             showConfirm: false,
                             submitting: false,
                             phone: @js(old('phone_number', '')),
-                            selectedTownId: @js(old('town_id', '')),
-                            selectedResidence: @js(old('residence', '')),
+                            towns: @js($towns ?? []),
                             quarters: @js($quarters ?? []),
+                            selectedTownId: @js((string) old('town_id', '')),
+                            selectedResidence: @js((string) old('residence', '')),
+                            loadingLocations: false,
+                            locationsError: false,
+                            locationsUrl: @js(route('client.geo.locations')),
                             get filteredQuarters() {
-                                if (!this.selectedTownId) return this.quarters;
+                                if (!this.selectedTownId) return [];
                                 return this.quarters.filter(q => String(q.town_id ?? '') === String(this.selectedTownId));
+                            },
+                            async loadLocations() {
+                                this.loadingLocations = true;
+                                this.locationsError = false;
+                                try {
+                                    const res = await fetch(this.locationsUrl, { headers: { 'Accept': 'application/json' } });
+                                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                                    const data = await res.json();
+                                    this.towns = Array.isArray(data.towns) ? data.towns : [];
+                                    this.quarters = Array.isArray(data.quarters) ? data.quarters : [];
+                                    if (this.towns.length === 0) {
+                                        this.locationsError = true;
+                                    }
+                                    this.resyncSelection();
+                                } catch (e) {
+                                    this.locationsError = true;
+                                } finally {
+                                    this.loadingLocations = false;
+                                }
+                            },
+                            resyncSelection() {
+                                const town = this.selectedTownId;
+                                const residence = this.selectedResidence;
+                                this.$nextTick(() => {
+                                    if (town) this.selectedTownId = town;
+                                    this.$nextTick(() => {
+                                        if (residence) this.selectedResidence = residence;
+                                    });
+                                });
                             },
                             sanitizePhone() {
                                 this.phone = this.phone.replace(/^\+?237\s?/, '').replace(/\D/g, '').slice(0, 9);
                             }
                         }"
+                        x-init="
+                            if (towns.length === 0 || quarters.length === 0) {
+                                loadLocations();
+                            } else if (selectedTownId || selectedResidence) {
+                                resyncSelection();
+                            }
+                        "
                         @submit="submitting = true"
                     >
                         @csrf
@@ -169,67 +209,60 @@
                             @error('phone_number') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
                         </div>
 
-                        {{-- Ville & Quartier côte à côte --}}
-                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                            <div>
-                                <label for="town_id" class="block text-xs font-medium text-slate-700">Ville</label>
-                                @if(!empty($towns))
+                        {{-- Ville & Quartier côte à côte (toujours des selects alimentés par l'API) --}}
+                        <div>
+                            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                                <div>
+                                    <label for="town_id" class="block text-xs font-medium text-slate-700">Ville</label>
                                     <select
                                         id="town_id"
                                         name="town_id"
                                         x-model="selectedTownId"
                                         @change="selectedResidence = ''"
-                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
+                                        required
+                                        :disabled="loadingLocations || towns.length === 0"
+                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                                     >
-                                        <option value="">Choisir une ville</option>
-                                        @foreach($towns as $town)
-                                            @php
-                                                $tId = (string) ($town['id'] ?? '');
-                                                $tName = (string) ($town['town_name'] ?? $town['name'] ?? '');
-                                            @endphp
-                                            @if($tName !== '')
-                                                <option value="{{ $tId }}">{{ $tName }}</option>
-                                            @endif
-                                        @endforeach
+                                        <option value="" x-text="loadingLocations ? 'Chargement des villes...' : 'Sélectionnez une ville'">Sélectionnez une ville</option>
+                                        <template x-for="town in towns" :key="String(town.id)">
+                                            <option :value="String(town.id)" :selected="String(town.id) === String(selectedTownId)" x-text="town.town_name ?? town.name"></option>
+                                        </template>
                                     </select>
-                                @else
-                                    <input
-                                        id="town_id"
-                                        name="town_id"
-                                        type="text"
-                                        placeholder="Douala"
-                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
-                                    >
-                                @endif
-                            </div>
+                                    @error('town_id') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
 
-                            <div>
-                                <label for="residence" class="block text-xs font-medium text-slate-700">Quartier</label>
-                                @if(!empty($quarters))
+                                <div>
+                                    <label for="residence" class="block text-xs font-medium text-slate-700">Quartier</label>
                                     <select
                                         id="residence"
                                         name="residence"
                                         x-model="selectedResidence"
                                         required
-                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
+                                        :disabled="loadingLocations || !selectedTownId || filteredQuarters.length === 0"
+                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm text-slate-900 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-400"
                                     >
-                                        <option value="">Choisir un quartier</option>
-                                        <template x-for="quarter in filteredQuarters" :key="quarter.id ?? quarter.quarter_name">
-                                            <option :value="String(quarter.id ?? quarter.quarter_name)" x-text="quarter.quarter_name ?? quarter.name"></option>
+                                        <option
+                                            value=""
+                                            x-text="loadingLocations ? 'Chargement...' : (!selectedTownId ? 'Sélectionnez d\'abord une ville' : (filteredQuarters.length === 0 ? 'Aucun quartier disponible' : 'Sélectionnez un quartier'))"
+                                        >Sélectionnez d'abord une ville</option>
+                                        <template x-for="quarter in filteredQuarters" :key="String(quarter.id)">
+                                            <option :value="String(quarter.id)" :selected="String(quarter.id) === String(selectedResidence)" x-text="quarter.quarter_name ?? quarter.name"></option>
                                         </template>
                                     </select>
-                                @else
-                                    <input
-                                        id="residence"
-                                        name="residence"
-                                        type="text"
-                                        value="{{ old('residence') }}"
-                                        required
-                                        placeholder="Bonapriso, Bastos..."
-                                        class="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-[#ed7e0f] focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]/15"
-                                    >
-                                @endif
-                                @error('residence') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                    @error('residence') <p class="mt-1 text-xs text-red-600">{{ $message }}</p> @enderror
+                                </div>
+                            </div>
+
+                            <div x-show="locationsError && towns.length === 0" x-cloak class="mt-2 flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                                <span>Impossible de charger la liste des villes et quartiers pour le moment.</span>
+                                <button
+                                    type="button"
+                                    @click="loadLocations()"
+                                    :disabled="loadingLocations"
+                                    class="shrink-0 font-semibold text-[#ed7e0f] hover:underline disabled:opacity-60"
+                                >
+                                    Réessayer
+                                </button>
                             </div>
                         </div>
 

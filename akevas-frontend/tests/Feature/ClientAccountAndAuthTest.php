@@ -141,4 +141,105 @@ class ClientAccountAndAuthTest extends TestCase
             'password_confirmation' => 'newpass1234',
         ])->assertRedirect('http://akevas.test/login');
     }
+
+    public function test_register_page_renders_api_town_and_quarter_selects_and_geo_endpoint(): void
+    {
+        Http::fake([
+            '*/towns' => Http::response([
+                ['id' => 1, 'town_name' => 'Douala'],
+                ['id' => 2, 'town_name' => 'Yaoundé'],
+            ], 200),
+            '*/quarters' => Http::response([
+                'data' => [
+                    ['id' => 10, 'quarter_name' => 'Bonapriso', 'town_id' => 1, 'town_name' => 'Douala'],
+                    ['id' => 11, 'quarter_name' => 'Bastos', 'town_id' => 2, 'town_name' => 'Yaoundé'],
+                ],
+            ], 200),
+        ]);
+
+        $response = $this->get('http://akevas.test/register');
+
+        $response->assertOk();
+        $response->assertSee('<select', false);
+        $response->assertSee('id="town_id"', false);
+        $response->assertSee('id="residence"', false);
+        $response->assertSee('Douala');
+        $response->assertSee('Bonapriso');
+        $response->assertDontSee('name="town_id"'."\n".'                                        type="text"', false);
+        $response->assertDontSee('name="residence"'."\n".'                                        type="text"', false);
+
+        $geoResponse = $this->getJson('http://akevas.test/_geo/locations');
+
+        $geoResponse->assertOk()
+            ->assertJsonCount(2, 'towns')
+            ->assertJsonCount(2, 'quarters')
+            ->assertJsonPath('towns.0.town_name', 'Douala')
+            ->assertJsonPath('quarters.0.quarter_name', 'Bonapriso');
+    }
+
+    public function test_register_page_keeps_selects_even_when_geo_api_fails(): void
+    {
+        Http::fake([
+            '*/towns' => Http::response(['message' => 'Unavailable'], 503),
+            '*/quarters' => Http::response(['message' => 'Unavailable'], 503),
+        ]);
+
+        $response = $this->get('http://akevas.test/register');
+
+        $response->assertOk();
+        $response->assertSee('<select', false);
+        $response->assertSee('id="town_id"', false);
+        $response->assertSee('id="residence"', false);
+        $content = $response->getContent();
+        $this->assertDoesNotMatchRegularExpression('/<input[^>]*name="(town_id|residence)"/i', $content);
+    }
+
+    public function test_authenticated_header_and_dashboard_show_user_avatar_and_font_awesome_icons(): void
+    {
+        app(\App\Core\Auth\PortalSessionManager::class)->store(
+            portal: \App\Core\Auth\Portal::Client,
+            accessToken: 'client-jwt-token',
+            refreshToken: 'client-refresh-token',
+            user: [
+                'id' => 99,
+                'userName' => 'Jean Client',
+                'name' => 'Jean Client',
+                'phone_number' => '699111222',
+                'email' => 'jean@akevas.com',
+                'role_id' => 3,
+                'profile' => 'https://api.akevas.com/storage/avatars/jean.jpg',
+            ],
+            expiresIn: 3600,
+        );
+
+        Http::fake([
+            '*/v1/current/user' => Http::response([
+                'id' => 99,
+                'userName' => 'Jean Client',
+                'phone_number' => '699111222',
+                'email' => 'jean@akevas.com',
+                'profile' => 'https://api.akevas.com/storage/avatars/jean.jpg',
+            ]),
+            '*/v1/current/stats' => Http::response([
+                'total_orders' => 2,
+                'total_amount' => 45000,
+                'orders_in_progress' => 1,
+            ]),
+            '*/v1/list/orders' => Http::response(['data' => []]),
+            '*/all/genders' => Http::response(['data' => []]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+        ]);
+
+        $response = $this->get('http://akevas.test/account');
+
+        $response->assertOk()
+            ->assertSee('font-awesome/6.7.2/css/all.min.css', false)
+            ->assertSee('https://api.akevas.com/storage/avatars/jean.jpg', false)
+            ->assertSee('JC')
+            ->assertSee('fa-solid fa-gauge-high', false)
+            ->assertSee('fa-solid fa-box', false)
+            ->assertSee('fa-solid fa-cart-shopping', false)
+            ->assertSee('fa-solid fa-wallet', false)
+            ->assertSee('fa-solid fa-truck-fast', false);
+    }
 }

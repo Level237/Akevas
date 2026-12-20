@@ -16,9 +16,7 @@
                 wire:navigate
                 class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 transition hover:text-slate-900"
             >
-                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
-                </svg>
+                <i class="fa-solid fa-arrow-left text-[11px]" aria-hidden="true"></i>
                 <span>Mes commandes</span>
             </a>
 
@@ -39,9 +37,7 @@
                             href="{{ route('client.orders.receipt', ['ref' => $order['transaction_ref']]) }}"
                             class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-emerald-700"
                         >
-                            <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
-                            </svg>
+                            <i class="fa-solid fa-file-invoice" aria-hidden="true"></i>
                             <span>Voir le reçu</span>
                         </a>
                     </div>
@@ -63,7 +59,11 @@
                             <div class="flex w-full items-center">
                                 <span class="h-0.5 flex-1 {{ $num === 1 ? 'bg-transparent' : ($done ? 'bg-[#ed7e0f]' : 'bg-slate-200') }}"></span>
                                 <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold {{ $done ? 'bg-[#ed7e0f] text-white' : 'bg-slate-100 text-slate-400' }}">
-                                    {{ $num }}
+                                    @if($done)
+                                        <i class="fa-solid fa-check text-[11px]" aria-hidden="true"></i>
+                                    @else
+                                        {{ $num }}
+                                    @endif
                                 </span>
                                 <span class="h-0.5 flex-1 {{ $num === 3 ? 'bg-transparent' : ($step > $num ? 'bg-[#ed7e0f]' : 'bg-slate-200') }}"></span>
                             </div>
@@ -98,7 +98,10 @@
                         <dd>{{ number_format((float) $order['total'], 0, ',', ' ') }} FCFA</dd>
                     </div>
                     <div class="flex justify-between gap-4 pt-1">
-                        <dt class="text-slate-500">Paiement</dt>
+                        <dt class="flex items-center gap-2 text-slate-500">
+                            <i class="fa-solid fa-credit-card text-xs text-slate-400" aria-hidden="true"></i>
+                            <span>Paiement</span>
+                        </dt>
                         <dd class="font-medium text-slate-900">{{ $order['payment_method_label'] }}</dd>
                     </div>
                 </dl>
@@ -106,13 +109,19 @@
 
             <section class="rounded-xl border border-slate-200/70 bg-white p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
                 <h2 class="mb-4 text-sm font-semibold text-slate-900">Livraison</h2>
-                <div class="space-y-1.5 text-sm">
+                <div class="space-y-2 text-sm">
                     @if(!empty($order['customer_name']))
                         <p class="font-semibold text-slate-900">{{ $order['customer_name'] }}</p>
                     @endif
-                    <p class="text-slate-600">{{ $order['delivery_location'] ?: 'Adresse non renseignée' }}</p>
+                    <p class="flex items-start gap-2 text-slate-600">
+                        <i class="fa-solid fa-location-dot mt-0.5 text-xs text-[#ed7e0f]" aria-hidden="true"></i>
+                        <span>{{ $order['delivery_location'] ?: 'Adresse non renseignée' }}</span>
+                    </p>
                     @if(!empty($order['customer_phone']))
-                        <p class="text-slate-600">{{ $order['customer_phone'] }}</p>
+                        <p class="flex items-center gap-2 text-slate-600">
+                            <i class="fa-solid fa-phone text-xs text-slate-400" aria-hidden="true"></i>
+                            <span>{{ $order['customer_phone'] }}</span>
+                        </p>
                     @endif
                 </div>
             </section>
@@ -132,9 +141,7 @@
                                 @if(!empty($item['image']))
                                     <img src="{{ $item['image'] }}" alt="{{ $item['name'] }}" class="h-full w-full object-cover" loading="lazy">
                                 @else
-                                    <svg class="h-6 w-6 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
-                                    </svg>
+                                    <i class="fa-solid fa-box text-lg text-slate-300" aria-hidden="true"></i>
                                 @endif
                             </div>
 

@@ -31,7 +31,12 @@ class PortalRoutingTest extends TestCase
         $this->get('http://admin.akevas.test/')
             ->assertRedirect('http://admin.akevas.test/login');
 
+        // La page d'accueil vendeur est désormais publique ; le tableau de bord est protégé
         $this->get('http://seller.akevas.test/')
+            ->assertOk()
+            ->assertSee('Développez votre business avec Akevas');
+
+        $this->get('http://seller.akevas.test/seller/dashboard')
             ->assertRedirect('http://seller.akevas.test/login');
 
         $this->get('http://delivery.akevas.test/')
@@ -55,18 +60,33 @@ class PortalRoutingTest extends TestCase
                     ],
                 ],
             ], 200),
+            '*/v1/current/seller' => Http::response([
+                'data' => [
+                    'isSeller' => 1,
+                    'shop' => [
+                        'shop_id' => 7,
+                        'shop_name' => 'Boutique Test',
+                        'state' => '1',
+                        'level' => '3',
+                        'coins' => 2500,
+                        'images' => [],
+                    ],
+                ],
+            ], 200),
+            '*/v1/seller/orders' => Http::response(['data' => []], 200),
+            '*/v1/seller/recents/notifications' => Http::response(['data' => []], 200),
         ]);
 
         // Connexion vendeur sur seller.akevas.test
         $this->post('http://seller.akevas.test/login', [
             'phone_number' => '699000001',
             'password' => 'secret1234',
-        ])->assertRedirect('http://seller.akevas.test');
+        ])->assertRedirect('http://seller.akevas.test/seller/dashboard');
 
         // Accès autorisé au dashboard vendeur
-        $this->get('http://seller.akevas.test/')
+        $this->get('http://seller.akevas.test/seller/dashboard')
             ->assertOk()
-            ->assertSee('Portail Vendeur')
+            ->assertSee('Boutique approuvée')
             ->assertSee('Boutique Test');
 
         // Isolation stricte : la session vendeur ne donne PAS accès à admin.akevas.test

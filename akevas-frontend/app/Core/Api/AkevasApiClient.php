@@ -7,6 +7,7 @@ use App\Core\Auth\PortalSessionManager;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -67,6 +68,90 @@ class AkevasApiClient
     public function delete(string $uri, array $payload = []): ApiResponse
     {
         return $this->send(fn (PendingRequest $http) => $http->delete($this->url($uri), $payload));
+    }
+
+    /**
+     * Envoie une requête POST multipart/form-data (texte + fichiers uploadés).
+     *
+     * @param  array<string, mixed>  $fields
+     * @param  array<string, UploadedFile|array<int|string, UploadedFile|null>|null>  $files
+     */
+    public function postMultipart(string $uri, array $fields = [], array $files = []): ApiResponse
+    {
+        return $this->send(function (PendingRequest $http) use ($uri, $fields, $files): Response {
+            $http = $http->asMultipart();
+
+            foreach ($this->flattenMultipartFields($fields) as $name => $value) {
+                $http = $http->attach($name, (string) $value);
+            }
+
+            foreach ($files as $name => $file) {
+                $this->attachMultipartFile($http, (string) $name, $file);
+            }
+
+            return $http->post($this->url($uri));
+        });
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return list<array{0: string, 1: string}>|array<string, string>
+     */
+    private function flattenMultipartFields(array $data, string $prefix = ''): array
+    {
+        $result = [];
+
+        foreach ($data as $key => $value) {
+            if ($value === null) {
+                continue;
+            }
+
+            $fieldName = $prefix === '' ? (string) $key : "{$prefix}[{$key}]";
+
+            if (is_array($value)) {
+                foreach ($this->flattenMultipartFields($value, $fieldName) as $nestedKey => $nestedValue) {
+                    $result[$nestedKey] = $nestedValue;
+                }
+            } elseif (is_bool($value)) {
+                $result[$fieldName] = $value ? '1' : '0';
+            } else {
+                $result[$fieldName] = (string) $value;
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * @param  UploadedFile|array<int|string, UploadedFile|array<int|string, mixed>|null>|null  $file
+     */
+    private function attachMultipartFile(PendingRequest &$http, string $name, mixed $file): void
+    {
+        if ($file instanceof UploadedFile) {
+            if (!$file->isValid()) {
+                return;
+            }
+
+            $stream = fopen($file->getRealPath(), 'r');
+            if ($stream === false) {
+                return;
+            }
+
+            $http = $http->attach(
+                $name,
+                $stream,
+                $file->getClientOriginalName(),
+                ['Content-Type' => $file->getMimeType() ?: 'application/octet-stream'],
+            );
+
+            return;
+        }
+
+        if (is_array($file)) {
+            foreach ($file as $index => $nested) {
+                $this->attachMultipartFile($http, "{$name}[{$index}]", $nested);
+            }
+        }
     }
 
     private function buildRequest(): PendingRequest

@@ -170,6 +170,13 @@ class AccountController extends Controller
             ]);
         }
 
+        $this->sessions->updateUser(Portal::Client, [
+            'userName' => $validated['userName'],
+            'name' => $validated['userName'],
+            'email' => $validated['email'],
+            'phone_number' => $cleanPhone,
+        ]);
+
         return back()->with('success', 'Votre profil a été mis à jour.');
     }
 }

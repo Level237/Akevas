@@ -5,6 +5,7 @@ namespace App\Modules\Client\Http\Controllers;
 use App\Core\Auth\AuthService;
 use App\Core\Services\GeoApiService;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -18,10 +19,17 @@ class ClientAuthController extends Controller
 
     public function showRegister(): View
     {
+        $locations = $this->geo->getLocations();
+
         return view('modules.client.auth.register', [
-            'towns' => $this->geo->getTowns(),
-            'quarters' => $this->geo->getQuarters(),
+            'towns' => $locations['towns'],
+            'quarters' => $locations['quarters'],
         ]);
+    }
+
+    public function locations(): JsonResponse
+    {
+        return response()->json($this->geo->getLocations());
     }
 
     public function register(Request $request): RedirectResponse
@@ -30,6 +38,7 @@ class ClientAuthController extends Controller
             'userName' => ['required', 'string', 'min:3', 'max:100'],
             'email' => ['required', 'email', 'max:150'],
             'phone_number' => ['required', 'string', 'min:8', 'max:30'],
+            'town_id' => ['nullable', 'string', 'max:50'],
             'residence' => ['required', 'string', 'max:150'],
             'password' => ['required', 'string', 'min:6', 'confirmed'],
         ]);
@@ -47,7 +56,9 @@ class ClientAuthController extends Controller
         if ($response->failed()) {
             return back()
                 ->withInput($request->except('password', 'password_confirmation'))
-                ->withErrors(['email' => $response->firstError() ?? 'Inscription impossible.']);
+                ->withErrors(!empty($response->errors)
+                    ? $response->errors
+                    : ['email' => $response->firstError() ?? 'Inscription impossible.']);
         }
 
         return redirect()->route('client.account')->with('success', 'Bienvenue sur Akevas ! Votre compte a été créé.');
