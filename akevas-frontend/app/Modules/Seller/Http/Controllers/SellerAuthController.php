@@ -4,103 +4,429 @@ namespace App\Modules\Seller\Http\Controllers;
 
 use App\Core\Auth\AuthService;
 use App\Core\Auth\Portal;
-use App\Core\Services\CatalogApiService;
 use App\Core\Services\GeoApiService;
 use App\Core\Services\SellerApiService;
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class SellerAuthController extends Controller
 {
+    private const SESSION_KEY = 'seller_registration';
+
     public function __construct(
         private readonly GeoApiService $geo,
-        private readonly CatalogApiService $catalog,
         private readonly SellerApiService $sellers,
         private readonly AuthService $auth,
     ) {}
 
-    public function showRegister(): View
+    public function checkContact(Request $request): JsonResponse
     {
-        $towns = $this->geo->getTowns();
-        $quarters = $this->geo->getQuarters();
-        $genders = $this->catalog->getGenders();
+        $validated = $request->validate([
+            'email' => ['required', 'email', 'max:150'],
+            'phone' => ['required', 'string', 'max:30'],
+        ]);
 
-        return view('modules.seller.auth.register', [
-            'towns' => $towns,
-            'quarters' => $quarters,
-            'genders' => $genders,
+        $cleanPhone = $this->cleanPhone($validated['phone']);
+        $response = $this->sellers->checkEmailAndPhone($validated['email'], $cleanPhone);
+        $data = is_array($response->data) ? $response->data : [];
+        $exists = !empty($data['exists']) || !empty($data['email_exists']) || !empty($data['phone_exists']);
+
+        if ($response->failed() || $exists) {
+            return response()->json([
+                'ok' => false,
+                'message' => $response->firstError() ?? 'Ce mail ou ce numéro de téléphone existe déjà.',
+            ], 422);
+        }
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function categoriesByGender(string $genderId): JsonResponse
+    {
+        return response()->json([
+            'categories' => $this->sellers->getCategoryByGender($genderId),
         ]);
     }
 
-    public function register(Request $request): RedirectResponse
+    public function locations(): JsonResponse
+    {
+        return response()->json($this->geo->getLocations());
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Étape 1 : Informations personnelles (16.7%)
+    |--------------------------------------------------------------------------
+    */
+    public function showPersonalInfo(): View
+    {
+        return view('modules.seller.auth.registration.personal-info', [
+            'personal' => $this->draft()['personal'] ?? [],
+        ]);
+    }
+
+    public function storePersonalInfo(Request $request): RedirectResponse
     {
         $validated = $request->validate([
             'firstName' => ['required', 'string', 'max:100'],
-            'lastName' => ['nullable', 'string', 'max:100'],
-            'userName' => ['nullable', 'string', 'max:120'],
+            'lastName' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', 'max:150'],
             'phone_number' => ['required', 'string', 'max:30'],
-            'password' => ['required', 'string', 'min:6'],
-            'shop_name' => ['required', 'string', 'max:150'],
-            'shop_description' => ['nullable', 'string', 'max:1500'],
-            'town_id' => ['required', 'string'],
-            'quarter_id' => ['required', 'string'],
-            'street' => ['nullable', 'string', 'max:255'],
-            'shop_type' => ['nullable', 'string', 'max:50'],
-            'genders' => ['nullable', 'array'],
-            'categories' => ['nullable', 'array'],
-            'shop_profile' => ['nullable', 'image', 'max:5120'],
-            'identity_card_in_front' => ['nullable', 'image', 'max:5120'],
-            'identity_card_in_back' => ['nullable', 'image', 'max:5120'],
-            'identity_card_with_the_person' => ['nullable', 'image', 'max:5120'],
+            'birthDate' => ['required', 'date'],
+            'nationality' => ['required', 'string', 'max:100'],
         ], [
             'firstName.required' => 'Veuillez renseigner votre prénom.',
+            'lastName.required' => 'Veuillez renseigner votre nom.',
             'email.required' => 'Veuillez renseigner votre adresse e-mail.',
+            'email.email' => 'Votre email doit être valide (exemple : martin@akevas.com).',
             'phone_number.required' => 'Veuillez renseigner votre numéro de téléphone.',
-            'password.min' => 'Le mot de passe doit contenir au moins 6 caractères.',
+            'birthDate.required' => 'Veuillez renseigner votre date de naissance.',
+            'nationality.required' => 'Veuillez renseigner votre nationalité.',
+        ]);
+
+        $cleanPhone = $this->cleanPhone($validated['phone_number']);
+        $check = $this->sellers->checkEmailAndPhone($validated['email'], $cleanPhone);
+        $checkData = is_array($check->data) ? $check->data : [];
+        $exists = !empty($checkData['exists']) || !empty($checkData['email_exists']) || !empty($checkData['phone_exists']);
+
+        if ($check->failed() || $exists) {
+            return back()
+                ->withInput()
+                ->withErrors(['email' => $check->firstError() ?? 'Ce mail ou ce numéro de téléphone existe déjà.']);
+        }
+
+        $draft = $this->ensureDraft();
+        $draft['personal'] = [
+            'firstName' => $validated['firstName'],
+            'lastName' => $validated['lastName'],
+            'email' => $validated['email'],
+            'phone_number' => $cleanPhone,
+            'birthDate' => $validated['birthDate'],
+            'nationality' => $validated['nationality'],
+        ];
+        $this->saveDraft($draft);
+
+        return redirect()->route('seller.register.identity');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Étape 2 : Identification nationale (33.4%)
+    |--------------------------------------------------------------------------
+    */
+    public function showIdentityInfo(): View|RedirectResponse
+    {
+        if (!$this->hasPersonal()) {
+            return redirect()->route('seller.register.personal');
+        }
+
+        return view('modules.seller.auth.registration.identity-info', [
+            'identity' => $this->draft()['identity'] ?? [],
+        ]);
+    }
+
+    public function storeIdentityInfo(Request $request): RedirectResponse
+    {
+        if (!$this->hasPersonal()) {
+            return redirect()->route('seller.register.personal');
+        }
+
+        $existing = $this->draft()['identity'] ?? [];
+
+        $rules = [];
+        foreach (['identity_card_in_front', 'identity_card_in_back', 'identity_card_with_the_person'] as $field) {
+            $hasExisting = !empty($existing[$field]) && Storage::disk('local')->exists($existing[$field]);
+            $rules[$field] = [$hasExisting ? 'nullable' : 'required', 'image', 'max:5120'];
+        }
+
+        $request->validate($rules, [
+            'identity_card_in_front.required' => 'Veuillez ajouter la photo recto de votre CNI ou passeport.',
+            'identity_card_in_back.required' => 'Veuillez ajouter la photo verso de votre CNI.',
+            'identity_card_with_the_person.required' => 'Veuillez ajouter la photo de vous tenant votre CNI.',
+        ]);
+
+        $draft = $this->ensureDraft();
+        $dir = "seller-onboarding/{$draft['draft_id']}";
+        $identity = $draft['identity'] ?? [];
+
+        foreach (['identity_card_in_front', 'identity_card_in_back', 'identity_card_with_the_person'] as $field) {
+            if ($request->hasFile($field)) {
+                if (!empty($identity[$field])) {
+                    Storage::disk('local')->delete($identity[$field]);
+                }
+                $identity[$field] = $request->file($field)->store($dir, 'local');
+            }
+        }
+
+        $draft['identity'] = $identity;
+        $this->saveDraft($draft);
+
+        return redirect()->route('seller.register.shop');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Étape 3 : Informations de la boutique (50.1%)
+    |--------------------------------------------------------------------------
+    */
+    public function showShopInfo(): View|RedirectResponse
+    {
+        if (!$this->hasPersonal()) {
+            return redirect()->route('seller.register.personal');
+        }
+        if (!$this->hasIdentity()) {
+            return redirect()->route('seller.register.identity');
+        }
+
+        $shop = $this->draft()['shop'] ?? [];
+        $initialCategories = [];
+        if (!empty($shop['shop_gender'])) {
+            $initialCategories = $this->sellers->getCategoryByGender($shop['shop_gender']);
+        }
+
+        return view('modules.seller.auth.registration.shop-info', [
+            'shop' => $shop,
+            'initialCategories' => $initialCategories,
+        ]);
+    }
+
+    public function storeShopInfo(Request $request): RedirectResponse
+    {
+        if (!$this->hasPersonal()) {
+            return redirect()->route('seller.register.personal');
+        }
+        if (!$this->hasIdentity()) {
+            return redirect()->route('seller.register.identity');
+        }
+
+        $existing = $this->draft()['shop'] ?? [];
+        $hasLogo = !empty($existing['shop_profile']) && Storage::disk('local')->exists($existing['shop_profile']);
+        $hasImages = !empty($existing['images']) && is_array($existing['images']) && count($existing['images']) > 0;
+
+        $validated = $request->validate([
+            'shop_name' => ['required', 'string', 'max:150'],
+            'shop_description' => ['required', 'string', 'max:2000'],
+            'shop_gender' => ['required', 'in:1,2,3,4'],
+            'categories' => ['required', 'array', 'min:1'],
+            'categories.*' => ['string'],
+            'shop_profile' => [$hasLogo ? 'nullable' : 'required', 'image', 'max:5120'],
+            'images' => [$hasImages ? 'nullable' : 'required', 'array', 'min:1', 'max:6'],
+            'images.*' => ['image', 'max:5120'],
+        ], [
             'shop_name.required' => 'Veuillez renseigner le nom de votre boutique.',
+            'shop_description.required' => 'Veuillez décrire votre boutique.',
+            'shop_gender.required' => 'Veuillez sélectionner le genre de votre boutique.',
+            'categories.required' => 'Veuillez sélectionner au moins une catégorie.',
+            'shop_profile.required' => 'Veuillez ajouter le logo / profil de votre boutique.',
+            'images.required' => 'Veuillez ajouter au moins une photo de votre boutique ou de vos produits.',
+        ]);
+
+        $draft = $this->ensureDraft();
+        $dir = "seller-onboarding/{$draft['draft_id']}";
+        $shop = [
+            'shop_name' => $validated['shop_name'],
+            'shop_description' => $validated['shop_description'],
+            'shop_gender' => (string) $validated['shop_gender'],
+            'categories' => array_values(array_map('strval', $validated['categories'])),
+            'shop_profile' => $existing['shop_profile'] ?? null,
+            'images' => $existing['images'] ?? [],
+        ];
+
+        if ($request->hasFile('shop_profile')) {
+            if (!empty($shop['shop_profile'])) {
+                Storage::disk('local')->delete($shop['shop_profile']);
+            }
+            $shop['shop_profile'] = $request->file('shop_profile')->store($dir, 'local');
+        }
+
+        if ($request->hasFile('images')) {
+            foreach ($shop['images'] as $oldImg) {
+                Storage::disk('local')->delete($oldImg);
+            }
+            $paths = [];
+            foreach ($request->file('images') as $file) {
+                $paths[] = $file->store($dir, 'local');
+            }
+            $shop['images'] = $paths;
+        }
+
+        $draft['shop'] = $shop;
+        $this->saveDraft($draft);
+
+        return redirect()->route('seller.register.type');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Étape 4 : Type de vendeur (66.8%)
+    |--------------------------------------------------------------------------
+    */
+    public function showSellerType(): View|RedirectResponse
+    {
+        if ($redirect = $this->guardUpTo('shop')) {
+            return $redirect;
+        }
+
+        return view('modules.seller.auth.registration.seller-type', [
+            'type' => $this->draft()['type'] ?? [],
+        ]);
+    }
+
+    public function storeSellerType(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->guardUpTo('shop')) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'isWholesaler' => ['required', 'in:0,1,2'],
+            'product_type' => ['required', 'in:0,1,2'],
+        ], [
+            'isWholesaler.required' => 'Veuillez sélectionner votre type de vendeur.',
+            'product_type.required' => 'Veuillez sélectionner le type de vos produits.',
+        ]);
+
+        $draft = $this->ensureDraft();
+        $draft['type'] = [
+            'isWholesaler' => (string) $validated['isWholesaler'],
+            'product_type' => (string) $validated['product_type'],
+        ];
+        $this->saveDraft($draft);
+
+        return redirect()->route('seller.register.address');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Étape 5 : Adresse (83.5%)
+    |--------------------------------------------------------------------------
+    */
+    public function showAddressInfo(): View|RedirectResponse
+    {
+        if ($redirect = $this->guardUpTo('type')) {
+            return $redirect;
+        }
+
+        $locations = $this->geo->getLocations();
+
+        return view('modules.seller.auth.registration.address-info', [
+            'address' => $this->draft()['address'] ?? [],
+            'towns' => $locations['towns'],
+            'quarters' => $locations['quarters'],
+        ]);
+    }
+
+    public function storeAddressInfo(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->guardUpTo('type')) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'town_id' => ['required', 'string'],
+            'quarter_id' => ['required', 'string'],
+        ], [
             'town_id.required' => 'Veuillez sélectionner une ville.',
             'quarter_id.required' => 'Veuillez sélectionner un quartier.',
         ]);
 
-        $cleanPhone = preg_replace('/^\+?237\s*/', '', trim($validated['phone_number'])) ?? trim($validated['phone_number']);
-        $fullName = trim($validated['userName'] ?? ($validated['firstName'].' '.($validated['lastName'] ?? '')));
-
-        $fields = [
-            'userName' => $fullName,
-            'firstName' => $validated['firstName'],
-            'lastName' => $validated['lastName'] ?? '',
-            'email' => $validated['email'],
-            'phone_number' => $cleanPhone,
-            'password' => $validated['password'],
-            'shop_name' => $validated['shop_name'],
-            'shop_description' => $validated['shop_description'] ?? '',
+        $draft = $this->ensureDraft();
+        $draft['address'] = [
             'town_id' => $validated['town_id'],
             'quarter_id' => $validated['quarter_id'],
-            'street' => $validated['street'] ?? '',
-            'shop_type' => $validated['shop_type'] ?? 'retail',
-            'genders' => $validated['genders'] ?? [],
-            'categories' => $validated['categories'] ?? [],
+        ];
+        $this->saveDraft($draft);
+
+        return redirect()->route('seller.register.security');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Étape 6 : Sécurité & soumission finale à l'API (100%)
+    |--------------------------------------------------------------------------
+    */
+    public function showSecurityInfo(): View|RedirectResponse
+    {
+        if ($redirect = $this->guardUpTo('address')) {
+            return $redirect;
+        }
+
+        return view('modules.seller.auth.registration.security-info');
+    }
+
+    public function storeSecurityInfo(Request $request): RedirectResponse
+    {
+        if ($redirect = $this->guardUpTo('address')) {
+            return $redirect;
+        }
+
+        $validated = $request->validate([
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'accept_terms' => ['accepted'],
+        ], [
+            'password.required' => 'Veuillez créer un mot de passe.',
+            'password.min' => 'Le mot de passe doit contenir au moins 8 caractères.',
+            'password.confirmed' => 'Les mots de passe ne correspondent pas.',
+            'accept_terms.accepted' => 'Veuillez lire et cocher la case de condition générale de confidentialité.',
+        ]);
+
+        $draft = $this->draft();
+        $personal = $draft['personal'];
+        $identity = $draft['identity'];
+        $shop = $draft['shop'];
+        $type = $draft['type'];
+        $address = $draft['address'];
+
+        $fields = [
+            'firstName' => $personal['firstName'],
+            'lastName' => $personal['lastName'],
+            'email' => $personal['email'],
+            'phone_number' => $personal['phone_number'],
+            'birthDate' => $personal['birthDate'],
+            'nationality' => $personal['nationality'],
+            'shop_name' => $shop['shop_name'],
+            'shop_description' => $shop['shop_description'],
+            'shop_gender' => $shop['shop_gender'],
+            'categories' => $shop['categories'],
+            'isWholesaler' => $type['isWholesaler'],
+            'product_type' => $type['product_type'],
+            'town_id' => $address['town_id'],
+            'quarter_id' => $address['quarter_id'],
+            'password' => $validated['password'],
         ];
 
         $files = array_filter([
-            'shop_profile' => $request->file('shop_profile'),
-            'identity_card_in_front' => $request->file('identity_card_in_front'),
-            'identity_card_in_back' => $request->file('identity_card_in_back'),
-            'identity_card_with_the_person' => $request->file('identity_card_with_the_person'),
+            'identity_card_in_front' => $this->toUploadedFile($identity['identity_card_in_front'] ?? null),
+            'identity_card_in_back' => $this->toUploadedFile($identity['identity_card_in_back'] ?? null),
+            'identity_card_with_the_person' => $this->toUploadedFile($identity['identity_card_with_the_person'] ?? null),
+            'shop_profile' => $this->toUploadedFile($shop['shop_profile'] ?? null),
+            'images' => array_values(array_filter(array_map(
+                fn (string $p): ?UploadedFile => $this->toUploadedFile($p),
+                $shop['images'] ?? [],
+            ))),
         ]);
 
         $response = $this->sellers->createSeller($fields, $files);
         if ($response->failed()) {
-            return back()
-                ->withInput($request->except(['password', 'shop_profile', 'identity_card_in_front', 'identity_card_in_back', 'identity_card_with_the_person']))
-                ->withErrors(['register' => $response->firstError() ?? 'Impossible de créer votre compte vendeur.']);
+            return back()->withErrors([
+                'register' => $response->firstError() ?? 'Une erreur est survenue lors de la création de votre boutique.',
+            ]);
         }
 
+        // Nettoyage des fichiers temporaires et de la session d'onboarding
+        if (!empty($draft['draft_id'])) {
+            Storage::disk('local')->deleteDirectory("seller-onboarding/{$draft['draft_id']}");
+        }
+        session()->forget(self::SESSION_KEY);
+
         // Connexion automatique au portail vendeur
-        $login = $this->auth->login(Portal::Seller, $cleanPhone, $validated['password']);
+        $login = $this->auth->login(Portal::Seller, $personal['phone_number'], $validated['password']);
         if ($login->failed()) {
             return redirect()->route('seller.login')
                 ->with('success', 'Votre boutique a été créée avec succès. Connectez-vous pour accéder à votre tableau de bord.');
@@ -108,5 +434,140 @@ class SellerAuthController extends Controller
 
         return redirect()->route('seller.dashboard')
             ->with('success', 'Bienvenue sur Akevas Vendeur ! Votre dossier est en cours de vérification.');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Helpers de brouillon & gardes séquentiels
+    |--------------------------------------------------------------------------
+    */
+    /**
+     * @return array<string, mixed>
+     */
+    private function draft(): array
+    {
+        $draft = session(self::SESSION_KEY);
+
+        return is_array($draft) ? $draft : [];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function ensureDraft(): array
+    {
+        $draft = $this->draft();
+        if (empty($draft['draft_id'])) {
+            $draft['draft_id'] = (string) Str::uuid();
+        }
+
+        return $draft;
+    }
+
+    /**
+     * @param  array<string, mixed>  $draft
+     */
+    private function saveDraft(array $draft): void
+    {
+        session([self::SESSION_KEY => $draft]);
+    }
+
+    private function hasPersonal(): bool
+    {
+        $p = $this->draft()['personal'] ?? [];
+        foreach (['firstName', 'lastName', 'email', 'phone_number', 'birthDate', 'nationality'] as $key) {
+            if (empty($p[$key])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function hasIdentity(): bool
+    {
+        $i = $this->draft()['identity'] ?? [];
+        foreach (['identity_card_in_front', 'identity_card_in_back', 'identity_card_with_the_person'] as $key) {
+            if (empty($i[$key]) || !Storage::disk('local')->exists($i[$key])) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function hasShop(): bool
+    {
+        $s = $this->draft()['shop'] ?? [];
+        if (empty($s['shop_name']) || empty($s['shop_description']) || empty($s['shop_gender']) || empty($s['categories'])) {
+            return false;
+        }
+        if (empty($s['shop_profile']) || !Storage::disk('local')->exists($s['shop_profile'])) {
+            return false;
+        }
+        if (empty($s['images']) || !is_array($s['images'])) {
+            return false;
+        }
+
+        return true;
+    }
+
+    private function hasType(): bool
+    {
+        $t = $this->draft()['type'] ?? [];
+
+        return array_key_exists('isWholesaler', $t) && $t['isWholesaler'] !== ''
+            && array_key_exists('product_type', $t) && $t['product_type'] !== '';
+    }
+
+    private function hasAddress(): bool
+    {
+        $a = $this->draft()['address'] ?? [];
+
+        return !empty($a['town_id']) && !empty($a['quarter_id']);
+    }
+
+    private function guardUpTo(string $step): ?RedirectResponse
+    {
+        if (!$this->hasPersonal()) {
+            return redirect()->route('seller.register.personal');
+        }
+        if (!$this->hasIdentity()) {
+            return redirect()->route('seller.register.identity');
+        }
+        if (!$this->hasShop()) {
+            return redirect()->route('seller.register.shop');
+        }
+        if ($step === 'shop') {
+            return null;
+        }
+        if (!$this->hasType()) {
+            return redirect()->route('seller.register.type');
+        }
+        if ($step === 'type') {
+            return null;
+        }
+        if (!$this->hasAddress()) {
+            return redirect()->route('seller.register.address');
+        }
+
+        return null;
+    }
+
+    private function toUploadedFile(?string $relativePath): ?UploadedFile
+    {
+        if (!$relativePath || !Storage::disk('local')->exists($relativePath)) {
+            return null;
+        }
+
+        $fullPath = Storage::disk('local')->path($relativePath);
+        $mime = Storage::disk('local')->mimeType($relativePath) ?: 'application/octet-stream';
+
+        return new UploadedFile($fullPath, basename($fullPath), $mime, null, true);
+    }
+
+    private function cleanPhone(string $phone): string
+    {
+        return preg_replace('/^\+?237\s*/', '', trim($phone)) ?? trim($phone);
     }
 }

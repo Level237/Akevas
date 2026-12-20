@@ -25,14 +25,7 @@ class DatabaseSeeder extends Seeder
         DB::unprepared(file_get_contents($path));
         $this->command->info('client table seeded!');
         $this->call([
-            TownSeeder::class,
-            QuarterSeeder::class,
-            RoleSeeder::class,
-            AdminSeeder::class,
-            DeliverySeeder::class,
-            AttributeSeeder::class,
-            AttributeValueSeeder::class,
-            PointureSeeder::class,
+          
             CategorySeeder::class,
             ShopSeeder::class,
             ProductSeeder::class,

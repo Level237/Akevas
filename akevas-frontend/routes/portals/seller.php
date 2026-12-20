@@ -19,13 +19,36 @@ Route::domain(config('akevas.domains.seller'))
         Route::get('/seller/guide', [SellerPublicController::class, 'guide'])->name('guide');
         Route::get('/help', [SellerPublicController::class, 'help'])->name('help');
 
+        // Endpoints BFF pour l'inscription vendeur multi-étapes
+        Route::post('/_seller/check-contact', [SellerAuthController::class, 'checkContact'])->name('register.check-contact');
+        Route::get('/_seller/categories-by-gender/{genderId}', [SellerAuthController::class, 'categoriesByGender'])->name('register.categories-by-gender');
+        Route::get('/_seller/locations', [SellerAuthController::class, 'locations'])->name('register.locations');
+
         // Invités uniquement
         Route::middleware('portal.guest:seller')->group(function (): void {
             Route::get('/login', [PortalAuthController::class, 'showLogin'])->name('login');
             Route::post('/login', [PortalAuthController::class, 'login'])->name('login.submit');
-            Route::get('/seller-registration', [SellerAuthController::class, 'showRegister'])->name('register');
-            Route::get('/seller-registration/personal-info', [SellerAuthController::class, 'showRegister'])->name('register.personal');
-            Route::post('/seller-registration', [SellerAuthController::class, 'register'])->name('register.submit');
+
+            // Inscription vendeur en 6 pages distinctes avec gardes serveur
+            Route::get('/seller-registration', fn () => redirect()->route('seller.register.personal'))->name('register');
+
+            Route::get('/seller-registration/personal-info', [SellerAuthController::class, 'showPersonalInfo'])->name('register.personal');
+            Route::post('/seller-registration/personal-info', [SellerAuthController::class, 'storePersonalInfo'])->name('register.personal.store');
+
+            Route::get('/seller-registration/identity-info', [SellerAuthController::class, 'showIdentityInfo'])->name('register.identity');
+            Route::post('/seller-registration/identity-info', [SellerAuthController::class, 'storeIdentityInfo'])->name('register.identity.store');
+
+            Route::get('/seller-registration/shop-info', [SellerAuthController::class, 'showShopInfo'])->name('register.shop');
+            Route::post('/seller-registration/shop-info', [SellerAuthController::class, 'storeShopInfo'])->name('register.shop.store');
+
+            Route::get('/seller-registration/seller-type', [SellerAuthController::class, 'showSellerType'])->name('register.type');
+            Route::post('/seller-registration/seller-type', [SellerAuthController::class, 'storeSellerType'])->name('register.type.store');
+
+            Route::get('/seller-registration/address-info', [SellerAuthController::class, 'showAddressInfo'])->name('register.address');
+            Route::post('/seller-registration/address-info', [SellerAuthController::class, 'storeAddressInfo'])->name('register.address.store');
+
+            Route::get('/seller-registration/security-info', [SellerAuthController::class, 'showSecurityInfo'])->name('register.security');
+            Route::post('/seller-registration/security-info', [SellerAuthController::class, 'storeSecurityInfo'])->name('register.security.store');
         });
 
         // Espace vendeur authentifié

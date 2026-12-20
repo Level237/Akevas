@@ -21,25 +21,25 @@
                     @if (!empty($shop['shop_profile']))
                         <img src="{{ $shop['shop_profile'] }}" alt="Logo actuel" class="w-24 h-24 object-cover rounded-lg border border-slate-200">
                     @endif
-                    <input type="file" name="shop_profile" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#ed7e0f]">
+                    <input type="file" name="shop_profile" accept="image/*" @change="window.akevasCompressInput && window.akevasCompressInput($event.target, { maxSizeMB: 1.0, maxFiles: 1 })" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#ed7e0f]">
                 </label>
 
                 <label class="block rounded-xl border-2 border-dashed border-slate-300 hover:border-[#ed7e0f] p-4 cursor-pointer space-y-2">
                     <span class="block text-sm font-semibold text-slate-900">CNI Recto</span>
                     <span class="block text-xs text-slate-500">Face avant de votre pièce d'identité</span>
-                    <input type="file" name="identity_card_in_front" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#ed7e0f]">
+                    <input type="file" name="identity_card_in_front" accept="image/*" @change="window.akevasCompressInput && window.akevasCompressInput($event.target, { maxSizeMB: 1.0, maxFiles: 1 })" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#ed7e0f]">
                 </label>
 
                 <label class="block rounded-xl border-2 border-dashed border-slate-300 hover:border-[#ed7e0f] p-4 cursor-pointer space-y-2">
                     <span class="block text-sm font-semibold text-slate-900">CNI Verso</span>
                     <span class="block text-xs text-slate-500">Face arrière de votre pièce d'identité</span>
-                    <input type="file" name="identity_card_in_back" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#ed7e0f]">
+                    <input type="file" name="identity_card_in_back" accept="image/*" @change="window.akevasCompressInput && window.akevasCompressInput($event.target, { maxSizeMB: 1.0, maxFiles: 1 })" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#ed7e0f]">
                 </label>
 
                 <label class="block rounded-xl border-2 border-dashed border-slate-300 hover:border-[#ed7e0f] p-4 cursor-pointer space-y-2">
                     <span class="block text-sm font-semibold text-slate-900">Photo avec la CNI</span>
                     <span class="block text-xs text-slate-500">Selfie tenant votre pièce d'identité visible</span>
-                    <input type="file" name="identity_card_with_the_person" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#ed7e0f]">
+                    <input type="file" name="identity_card_with_the_person" accept="image/*" @change="window.akevasCompressInput && window.akevasCompressInput($event.target, { maxSizeMB: 1.0, maxFiles: 1 })" class="block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-orange-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-[#ed7e0f]">
                 </label>
             </div>
 

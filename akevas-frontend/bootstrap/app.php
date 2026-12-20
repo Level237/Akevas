@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
@@ -22,4 +23,16 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (PostTooLargeException $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'message' => 'Les fichiers envoyés sont trop volumineux. Veuillez choisir des images plus légères.',
+                ], 413);
+            }
+
+            return redirect()->back()->withErrors([
+                'files' => 'Les fichiers envoyés dépassent la taille maximale autorisée par le serveur. Veuillez utiliser des images plus légères.',
+            ]);
+        });
     })->create();

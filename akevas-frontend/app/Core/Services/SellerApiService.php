@@ -39,6 +39,31 @@ class SellerApiService
         return $this->api->postMultipart('create/seller', $fields, $files);
     }
 
+    public function checkEmailAndPhone(string $email, string $phone): ApiResponse
+    {
+        return $this->api->post('check/email-and-phone-number', [
+            'email' => $email,
+            'phone' => $phone,
+        ]);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function getCategoryByGender(string|int $genderId): array
+    {
+        $response = $this->api->get("get/category/by-gender/{$genderId}");
+        if ($response->failed() || !is_array($response->data)) {
+            return [];
+        }
+
+        if (isset($response->data['categories']) && is_array($response->data['categories'])) {
+            return array_values(array_filter($response->data['categories'], 'is_array'));
+        }
+
+        return $this->extractList($response);
+    }
+
     /**
      * @return array<string, mixed>|null
      */

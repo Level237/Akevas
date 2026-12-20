@@ -76,13 +76,26 @@ class SellerPortalTest extends TestCase
 
         $this->get('http://seller.akevas.test/')
             ->assertOk()
+            ->assertSee('DEVENEZ VENDEUR SUR AKEVAS')
+            ->assertSee('Guide du vendeur')
+            ->assertSee('Devenir vendeur pro')
             ->assertSee('Développez votre business avec Akevas')
-            ->assertSee('Commencer maintenant');
+            ->assertSee('Commencer maintenant')
+            ->assertSee('Vendez sans limites')
+            ->assertSee('Logistique simplifiée')
+            ->assertSee('Paiements sécurisés')
+            ->assertSee('2M+');
 
         $this->get('http://seller.akevas.test/seller/guide')
             ->assertOk()
-            ->assertSee('Guide pour vendre sur Akevas')
-            ->assertSee('Pack Starter');
+            ->assertSee('Guide du vendeur Akevas')
+            ->assertSee('Tout ce que vous devez savoir pour réussir sur notre marketplace')
+            ->assertSee('Démarrage')
+            ->assertSee('Produits')
+            ->assertSee('Livraison')
+            ->assertSee('Paiements')
+            ->assertSee('Performance')
+            ->assertSee('Prêt à commencer votre aventure ?');
 
         $this->get('http://seller.akevas.test/help')
             ->assertOk()
@@ -93,8 +106,177 @@ class SellerPortalTest extends TestCase
             ->assertSee('Connexion Espace Vendeur');
 
         $this->get('http://seller.akevas.test/seller-registration')
+            ->assertRedirect('http://seller.akevas.test/seller-registration/personal-info');
+
+        $this->get('http://seller.akevas.test/seller-registration/personal-info')
             ->assertOk()
-            ->assertSee('Ouvrir votre boutique Akevas');
+            ->assertSee('Informations Personnelles')
+            ->assertSee('Remplissez vos informations personnelles pour commencer')
+            ->assertSee('Date de naissance')
+            ->assertSee('Nationalité')
+            ->assertDontSee('Identification nationales')
+            ->assertDontSee('Informations de la Boutique');
+    }
+
+    public function test_seller_registration_guards_prevent_skipping_steps(): void
+    {
+        $this->get('http://seller.akevas.test/seller-registration/identity-info')
+            ->assertRedirect('http://seller.akevas.test/seller-registration/personal-info');
+
+        $this->get('http://seller.akevas.test/seller-registration/shop-info')
+            ->assertRedirect('http://seller.akevas.test/seller-registration/personal-info');
+
+        $this->get('http://seller.akevas.test/seller-registration/seller-type')
+            ->assertRedirect('http://seller.akevas.test/seller-registration/personal-info');
+
+        $this->get('http://seller.akevas.test/seller-registration/address-info')
+            ->assertRedirect('http://seller.akevas.test/seller-registration/personal-info');
+
+        $this->get('http://seller.akevas.test/seller-registration/security-info')
+            ->assertRedirect('http://seller.akevas.test/seller-registration/personal-info');
+    }
+
+    public function test_seller_registration_full_six_step_flow_and_bff_endpoints(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+
+        Http::fake([
+            '*/check/email-and-phone-number' => Http::response(['exists' => false], 200),
+            '*/get/category/by-gender/1' => Http::response([
+                'categories' => [['id' => 10, 'category_name' => 'Chaussures']],
+            ], 200),
+            '*/towns' => Http::response([['id' => 1, 'town_name' => 'Douala']], 200),
+            '*/quarters' => Http::response(['data' => [['id' => 2, 'quarter_name' => 'Akwa', 'town_id' => 1]]], 200),
+            '*/create/seller' => Http::response(['success' => true], 201),
+            '*/login/mobile' => Http::response([
+                'data' => [
+                    'access_token' => 'new-seller-token',
+                    'refresh_token' => 'new-seller-refresh',
+                    'expires_in' => 3600,
+                    'user' => ['id' => 50, 'userName' => 'Paul Shop', 'role_id' => 2],
+                ],
+            ], 200),
+        ]);
+
+        // Endpoints BFF utilisés par les étapes
+        $this->getJson('http://seller.akevas.test/_seller/categories-by-gender/1')
+            ->assertOk()
+            ->assertJsonPath('categories.0.category_name', 'Chaussures');
+
+        $this->getJson('http://seller.akevas.test/_seller/locations')
+            ->assertOk()
+            ->assertJsonPath('towns.0.town_name', 'Douala')
+            ->assertJsonPath('quarters.0.quarter_name', 'Akwa');
+
+        // Étape 1 : Informations personnelles
+        $this->post('http://seller.akevas.test/seller-registration/personal-info', [
+            'firstName' => 'Paul',
+            'lastName' => 'Mbarga',
+            'email' => 'paul@shop.cm',
+            'phone_number' => '699123456',
+            'birthDate' => '1995-05-10',
+            'nationality' => 'Camerounaise',
+        ])->assertRedirect('http://seller.akevas.test/seller-registration/identity-info');
+
+        // Impossible de sauter l'étape 2 vers l'étape 3
+        $this->get('http://seller.akevas.test/seller-registration/shop-info')
+            ->assertRedirect('http://seller.akevas.test/seller-registration/identity-info');
+
+        // Étape 2 : Identification nationale
+        $this->get('http://seller.akevas.test/seller-registration/identity-info')
+            ->assertOk()
+            ->assertSee('Identification nationales');
+
+        $this->post('http://seller.akevas.test/seller-registration/identity-info', [
+            'identity_card_in_front' => UploadedFile::fake()->image('front.jpg'),
+            'identity_card_in_back' => UploadedFile::fake()->image('back.jpg'),
+            'identity_card_with_the_person' => UploadedFile::fake()->image('selfie.jpg'),
+        ])->assertRedirect('http://seller.akevas.test/seller-registration/shop-info');
+
+        // Impossible de sauter l'étape 3 vers l'étape 4
+        $this->get('http://seller.akevas.test/seller-registration/seller-type')
+            ->assertRedirect('http://seller.akevas.test/seller-registration/shop-info');
+
+        // Étape 3 : Informations boutique
+        $this->get('http://seller.akevas.test/seller-registration/shop-info')
+            ->assertOk()
+            ->assertSee('Informations de la Boutique');
+
+        $this->post('http://seller.akevas.test/seller-registration/shop-info', [
+            'shop_name' => 'Paul Shop',
+            'shop_description' => 'Boutique de chaussures et accessoires',
+            'shop_gender' => '1',
+            'categories' => ['10'],
+            'shop_profile' => UploadedFile::fake()->image('logo.jpg'),
+            'images' => [UploadedFile::fake()->image('shop1.jpg')],
+        ])->assertRedirect('http://seller.akevas.test/seller-registration/seller-type');
+
+        // Étape 4 : Informations vendeur
+        $this->get('http://seller.akevas.test/seller-registration/seller-type')
+            ->assertOk()
+            ->assertSee('Informations Vendeur');
+
+        $this->post('http://seller.akevas.test/seller-registration/seller-type', [
+            'isWholesaler' => '1',
+            'product_type' => '0',
+        ])->assertRedirect('http://seller.akevas.test/seller-registration/address-info');
+
+        // Étape 5 : Adresse
+        $this->get('http://seller.akevas.test/seller-registration/address-info')
+            ->assertOk()
+            ->assertSee('Douala')
+            ->assertSee('Akwa');
+
+        $this->post('http://seller.akevas.test/seller-registration/address-info', [
+            'town_id' => '1',
+            'quarter_id' => '2',
+        ])->assertRedirect('http://seller.akevas.test/seller-registration/security-info');
+
+        // Étape 6 : Sécurité & soumission finale
+        $this->get('http://seller.akevas.test/seller-registration/security-info')
+            ->assertOk()
+            ->assertSee('Sécurisez votre compte');
+
+        $this->post('http://seller.akevas.test/seller-registration/security-info', [
+            'password' => 'Secret1234!',
+            'password_confirmation' => 'Secret1234!',
+            'accept_terms' => '1',
+        ])->assertRedirect('http://seller.akevas.test/seller/dashboard');
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/create/seller') && $req->method() === 'POST');
+    }
+
+    public function test_identity_info_and_shop_info_enable_client_side_image_compression(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('local');
+
+        Http::fake([
+            '*/check/email-and-phone-number' => Http::response(['exists' => false], 200),
+            '*/get/category/by-gender/*' => Http::response(['categories' => []], 200),
+        ]);
+
+        $this->post('http://seller.akevas.test/seller-registration/personal-info', [
+            'firstName' => 'Paul',
+            'lastName' => 'Mbarga',
+            'email' => 'paul2@shop.cm',
+            'phone_number' => '699123457',
+            'birthDate' => '1995-05-10',
+            'nationality' => 'Camerounaise',
+        ])->assertRedirect('http://seller.akevas.test/seller-registration/identity-info');
+
+        $this->get('http://seller.akevas.test/seller-registration/identity-info')
+            ->assertOk()
+            ->assertSee('akevasCompressInput', false);
+
+        $this->post('http://seller.akevas.test/seller-registration/identity-info', [
+            'identity_card_in_front' => UploadedFile::fake()->image('front.jpg'),
+            'identity_card_in_back' => UploadedFile::fake()->image('back.jpg'),
+            'identity_card_with_the_person' => UploadedFile::fake()->image('selfie.jpg'),
+        ])->assertRedirect('http://seller.akevas.test/seller-registration/shop-info');
+
+        $this->get('http://seller.akevas.test/seller-registration/shop-info')
+            ->assertOk()
+            ->assertSee('akevasCompressInput', false);
     }
 
     public function test_seller_dashboard_renders_active_state(): void
