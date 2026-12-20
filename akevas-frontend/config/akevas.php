@@ -8,7 +8,7 @@ return [
     */
     'domains' => [
         'client' => env('AKEVAS_DOMAIN_CLIENT', 'akevas.test'),
-        'admin' => env('AKEVAS_DOMAIN_ADMIN', 'admin.akevas.test'),
+        'admin' => env('AKEVAS_DOMAIN_ADMIN', 'ops.akevas.test'),
         'seller' => env('AKEVAS_DOMAIN_SELLER', 'seller.akevas.test'),
         'delivery' => env('AKEVAS_DOMAIN_DELIVERY', 'delivery.akevas.test'),
     ],

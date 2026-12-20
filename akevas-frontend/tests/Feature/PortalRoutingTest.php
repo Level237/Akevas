@@ -28,8 +28,10 @@ class PortalRoutingTest extends TestCase
 
     public function test_protected_portals_redirect_guests_to_their_own_subdomain_login(): void
     {
-        $this->get('http://admin.akevas.test/')
-            ->assertRedirect('http://admin.akevas.test/login');
+        $this->get('http://ops.akevas.test/')
+            ->assertRedirect('http://ops.akevas.test/login')
+            ->assertHeader('X-Robots-Tag', 'noindex, nofollow, noarchive')
+            ->assertHeader('X-Frame-Options', 'DENY');
 
         // La page d'accueil vendeur est désormais publique ; le tableau de bord est protégé
         $this->get('http://seller.akevas.test/')
@@ -89,8 +91,8 @@ class PortalRoutingTest extends TestCase
             ->assertSee('Statistiques de votre boutique')
             ->assertSee('Boutique Test');
 
-        // Isolation stricte : la session vendeur ne donne PAS accès à admin.akevas.test
-        $this->get('http://admin.akevas.test/')
-            ->assertRedirect('http://admin.akevas.test/login');
+        // Isolation stricte : la session vendeur ne donne PAS accès à ops.akevas.test
+        $this->get('http://ops.akevas.test/')
+            ->assertRedirect('http://ops.akevas.test/login');
     }
 }

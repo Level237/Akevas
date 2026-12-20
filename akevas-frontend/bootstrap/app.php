@@ -17,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'portal.context' => \App\Core\Middleware\SetPortalContext::class,
             'portal.auth' => \App\Core\Middleware\EnsurePortalAuthenticated::class,
             'portal.guest' => \App\Core\Middleware\EnsurePortalGuest::class,
+            'admin.headers' => \App\Core\Middleware\AdminSecurityHeaders::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
