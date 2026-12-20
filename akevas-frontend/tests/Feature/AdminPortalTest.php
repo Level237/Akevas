@@ -126,7 +126,7 @@ class AdminPortalTest extends TestCase
 
         Http::assertSent(fn ($req) => str_contains($req->url(), '/v1/give/coins')
             && $req['shopId'] === '77'
-            && (int) $req['coins'] === 1000);
+            && $req['coins'] === 1000);
 
         $this->get('http://ops.akevas.test/admin/shop/new')
             ->assertOk()
@@ -241,5 +241,164 @@ class AdminPortalTest extends TestCase
             'email' => 'ops@akevas.test',
             'phone_number' => '699000000',
         ])->assertRedirect('http://ops.akevas.test/admin/account');
+    }
+
+    public function test_admin_shops_handles_api_edge_cases_media_sanitization_and_kyc_proxy(): void
+    {
+        $this->authenticateAdmin();
+
+        Http::fake([
+            '*/v1/sellers' => Http::sequence()
+                ->push([
+                    'data' => [
+                        [
+                            'id' => 10,
+                            'firstName' => 'Claire',
+                            'lastName' => 'Mbarga',
+                            'email' => 'claire@shop.cm',
+                            'phone_number' => '699111222',
+                            'created_at' => '2026-12-19',
+                            'identity_card_in_front' => 'https://api.akevas.com/storage/',
+                            'shop' => [
+                                'shop_id' => 77,
+                                'shop_name' => 'Claire Chic',
+                                'shop_profile' => 'https://api.akevas.com/storage/',
+                                'state' => 1,
+                                'products_count' => 2,
+                                'coins' => 300,
+                                'town' => 'Douala',
+                                'quarter' => 'Akwa',
+                            ],
+                        ],
+                        [
+                            'id' => 11,
+                            'firstName' => 'Jean',
+                            'lastName' => 'Dupont',
+                            'email' => 'jean@shop.cm',
+                            'phone_number' => '677333444',
+                            'created_at' => '2026-12-19',
+                            'shop' => null,
+                        ],
+                    ],
+                ], 200)
+                ->push(['message' => 'Erreur interne API'], 500)
+                ->push(['message' => 'Unauthenticated'], 401),
+            '*/v1/sellers/77' => Http::response([
+                'data' => [
+                    'id' => 10,
+                    'firstName' => 'Claire',
+                    'lastName' => 'Mbarga',
+                    'email' => 'claire@shop.cm',
+                    'phone_number' => '699111222',
+                    'nationality' => 'Camerounaise',
+                    'birthDate' => '1992-05-10',
+                    'isWholesaler' => 1,
+                    'identity_card_in_front' => 'https://api.akevas.com/storage/cni/front/recto.jpg',
+                    'identity_card_in_back' => 'https://api.akevas.com/storage/',
+                    'identity_card_with_the_person' => 'https://api.akevas.com/storage/null',
+                    'feedbacks' => [
+                        ['message' => 'Merci de mettre une photo nette', 'created_at' => '2026-12-18 10:00:00'],
+                    ],
+                    'shop' => [
+                        'shop_id' => 77,
+                        'shop_name' => 'Claire Chic',
+                        'shop_key' => 'claire-chic',
+                        'shop_profile' => 'https://api.akevas.com/storage/',
+                        'cover' => 'https://api.akevas.com/storage/cover.jpg',
+                        'images' => [
+                            ['id' => 1, 'path' => 'https://api.akevas.com/storage/'],
+                            ['id' => 2, 'path' => 'https://api.akevas.com/storage/shop/images/gallery-1.jpg'],
+                        ],
+                        'state' => 0,
+                        'products_count' => 1,
+                        'coins' => 300,
+                        'visitTotal' => 42,
+                        'level' => '2',
+                        'town' => 'Douala',
+                        'quarter' => 'Akwa',
+                        'categories' => [['category_name' => 'Mode']],
+                        'products' => [
+                            [
+                                'id' => 99,
+                                'product_url' => 'robe-soie',
+                                'product_name' => 'Robe Soie',
+                                'product_price' => 18500,
+                                'product_profile' => 'https://api.akevas.com/storage/',
+                                'variations' => [
+                                    ['images' => [['path' => 'https://api.akevas.com/storage/products/robe.jpg']]],
+                                ],
+                            ],
+                        ],
+                    ],
+                ],
+            ], 200),
+            '*/v1/sellers/999' => Http::response(['message' => 'Not found'], 404),
+            '*/v1/give/coins' => Http::response(['success' => true, 'coins' => 500], 200),
+            '*/v1/kyc/document/10/identity_card_in_front' => Http::response('fake-jpeg-bytes', 200, ['Content-Type' => 'image/jpeg']),
+        ]);
+
+        // 1. Liste : URL vide filtrée + vendeur sans boutique sans lien erroné
+        $listResponse = $this->get('http://ops.akevas.test/admin/shops')
+            ->assertOk()
+            ->assertSee('Claire Chic')
+            ->assertSee('Boutique non finalisée')
+            ->assertDontSee('https://api.akevas.com/storage/"', false)
+            ->assertDontSee('https://api.akevas.com\/storage\/', false);
+
+        $listResponse->assertDontSee('admin/shops/11', false);
+
+        // 2. Détail : sanitisation des images, labels KYC, produits normalisés, feedbacks
+        $this->get('http://ops.akevas.test/admin/shops/77')
+            ->assertOk()
+            ->assertSee('Claire Chic')
+            ->assertSee('CNI Recto')
+            ->assertDontSee('CNI Verso')
+            ->assertDontSee('Photo avec CNI')
+            ->assertDontSee('src="https://api.akevas.com/storage/"', false)
+            ->assertSee('https://api.akevas.com/storage/shop/images/gallery-1.jpg', false)
+            ->assertSee('Robe Soie')
+            ->assertSee('18 500 XAF')
+            ->assertSee('Grossiste')
+            ->assertSee('Merci de mettre une photo nette')
+            ->assertSee('admin/kyc/10/identity_card_in_front', false);
+
+        // 3. Proxy KYC binaire
+        $this->get('http://ops.akevas.test/admin/kyc/10/identity_card_in_front')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg');
+
+        // 4. Ajout de coins depuis le détail -> redirige vers le détail
+        $this->post('http://ops.akevas.test/admin/shops/coins', [
+            'shop_id' => '77',
+            'coins' => 200,
+            'return_to' => 'show',
+        ])->assertRedirect('http://ops.akevas.test/admin/shops/77');
+
+        // 4b. Ajout de coins avec un vrai UUID de boutique
+        $uuid = '962ecc77-66ef-452e-91ee-7c76c9fed345';
+        $this->post('http://ops.akevas.test/admin/shops/coins', [
+            'shop_id' => $uuid,
+            'coins' => 500,
+            'return_to' => 'show',
+        ])->assertRedirect("http://ops.akevas.test/admin/shops/{$uuid}");
+
+        Http::assertSent(fn ($req) => str_contains($req->url(), '/v1/give/coins')
+            && $req['shopId'] === $uuid
+            && $req['coins'] === 500);
+
+        // 5. Boutique introuvable (404)
+        $this->get('http://ops.akevas.test/admin/shops/999')
+            ->assertRedirect('http://ops.akevas.test/admin/shops')
+            ->assertSessionHasErrors(['shop' => 'Boutique introuvable.']);
+
+        // 6. Erreur API 500 sur la liste -> bandeau d'erreur explicite
+        $this->get('http://ops.akevas.test/admin/shops')
+            ->assertOk()
+            ->assertSee('Erreur interne API')
+            ->assertSee('Réessayer');
+
+        // 7. Session expirée (401) -> redirection login
+        $this->get('http://ops.akevas.test/admin/shops')
+            ->assertRedirect('http://ops.akevas.test/login');
     }
 }

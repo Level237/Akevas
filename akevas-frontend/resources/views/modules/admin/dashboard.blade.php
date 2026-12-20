@@ -74,19 +74,32 @@
                             @foreach ($recentSellers as $user)
                                 @php
                                     $uShop = is_array($user['shop'] ?? null) ? $user['shop'] : [];
-                                    $uShopId = $uShop['shop_id'] ?? $uShop['id'] ?? $user['id'] ?? '';
+                                    $uShopId = (string) ($uShop['shop_id'] ?? $uShop['id'] ?? '');
                                     $uName = $uShop['shop_name'] ?? $user['firstName'] ?? 'Boutique';
                                 @endphp
-                                <a href="{{ route('admin.shops.show', $uShopId) }}" class="flex items-center space-x-3 rounded-lg p-3 transition hover:bg-gray-50">
-                                    <x-user.avatar :user="['userName' => $uName, 'profile' => $uShop['shop_profile'] ?? null]" size="sm" bg="bg-orange-50 text-[#ed7e0f]" />
-                                    <div class="min-w-0 flex-1">
-                                        <p class="truncate text-sm font-medium text-gray-900">{{ $uName }}</p>
-                                        <p class="truncate text-xs text-gray-500">{{ $user['email'] ?? '' }}</p>
+                                @if ($uShopId !== '')
+                                    <a href="{{ route('admin.shops.show', $uShopId) }}" class="flex items-center space-x-3 rounded-lg p-3 transition hover:bg-gray-50">
+                                        <x-user.avatar :user="['userName' => $uName, 'profile' => $uShop['shop_profile'] ?? null]" size="sm" bg="bg-orange-50 text-[#ed7e0f]" />
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm font-medium text-gray-900">{{ $uName }}</p>
+                                            <p class="truncate text-xs text-gray-500">{{ $user['email'] ?? '' }}</p>
+                                        </div>
+                                        <span class="shrink-0 text-xs text-gray-400">
+                                            {{ !empty($user['created_at']) ? \Illuminate\Support\Carbon::parse($user['created_at'])->format('d/m/Y') : '' }}
+                                        </span>
+                                    </a>
+                                @else
+                                    <div class="flex items-center space-x-3 rounded-lg p-3 opacity-80">
+                                        <x-user.avatar :user="['userName' => $uName, 'profile' => $uShop['shop_profile'] ?? null]" size="sm" bg="bg-orange-50 text-[#ed7e0f]" />
+                                        <div class="min-w-0 flex-1">
+                                            <p class="truncate text-sm font-medium text-gray-900">{{ $uName }}</p>
+                                            <p class="truncate text-xs text-gray-500">{{ $user['email'] ?? '' }}</p>
+                                        </div>
+                                        <span class="shrink-0 text-xs text-gray-400">
+                                            {{ !empty($user['created_at']) ? \Illuminate\Support\Carbon::parse($user['created_at'])->format('d/m/Y') : '' }}
+                                        </span>
                                     </div>
-                                    <span class="shrink-0 text-xs text-gray-400">
-                                        {{ !empty($user['created_at']) ? \Illuminate\Support\Carbon::parse($user['created_at'])->format('d/m/Y') : '' }}
-                                    </span>
-                                </a>
+                                @endif
                             @endforeach
                         </div>
                     @endif

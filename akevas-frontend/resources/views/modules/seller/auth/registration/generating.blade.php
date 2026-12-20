@@ -18,6 +18,8 @@
             error: null,
             pollTimer: null,
             progressTimer: null,
+            pollAttempts: 0,
+            maxPollAttempts: 30,
             startUrl: @js(route('seller.register.generating.start')),
             statusUrl: @js(route('seller.register.generating.status')),
             csrfToken: @js(csrf_token()),
@@ -68,6 +70,13 @@
             async checkStatus() {
                 if (this.error) {
                     clearInterval(this.pollTimer);
+                    return;
+                }
+                this.pollAttempts += 1;
+                if (this.pollAttempts > this.maxPollAttempts) {
+                    clearInterval(this.pollTimer);
+                    clearInterval(this.progressTimer);
+                    this.error = 'La création de votre boutique prend plus de temps que prévu. Veuillez réessayer ou vous connecter si votre compte a déjà été créé.';
                     return;
                 }
                 try {

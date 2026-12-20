@@ -41,7 +41,7 @@ class SellerAuthController extends Controller
         if ($response->failed() || $exists) {
             return response()->json([
                 'ok' => false,
-                'message' => $response->firstError() ?? 'Ce mail ou ce numéro de téléphone existe déjà.',
+                'message' => $response->firstError() ?? $response->message ?? 'Ce mail ou ce numéro de téléphone existe déjà.',
             ], 422);
         }
 
@@ -99,7 +99,7 @@ class SellerAuthController extends Controller
         if ($check->failed() || $exists) {
             return back()
                 ->withInput()
-                ->withErrors(['email' => $check->firstError() ?? 'Ce mail ou ce numéro de téléphone existe déjà.']);
+                ->withErrors(['email' => $check->firstError() ?? $check->message ?? 'Ce mail ou ce numéro de téléphone existe déjà.']);
         }
 
         $draft = $this->ensureDraft();
@@ -466,7 +466,7 @@ class SellerAuthController extends Controller
         if ($response->failed()) {
             return response()->json([
                 'ok' => false,
-                'message' => $response->firstError() ?? 'Une erreur est survenue lors de la création de votre boutique.',
+                'message' => $response->firstError() ?? $response->message ?? 'Une erreur est survenue lors de la création de votre boutique.',
             ], $response->status >= 400 ? $response->status : 500);
         }
 

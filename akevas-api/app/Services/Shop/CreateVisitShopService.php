@@ -10,6 +10,9 @@ class CreateVisitShopService {
 
     public function visit($id,$ip,$userAgent){
         $shop=Shop::find($id);
+        if (!$shop) {
+            return;
+        }
         $ip =$ip;
         
         $userAgent = $userAgent;

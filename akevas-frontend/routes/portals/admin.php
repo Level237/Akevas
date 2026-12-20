@@ -46,6 +46,10 @@ Route::domain(config('akevas.domains.admin'))
             Route::post('/admin/shops/coins', [AdminShopController::class, 'giveCoins'])->name('shops.coins');
             Route::get('/admin/shops/{id}', [AdminShopController::class, 'show'])->name('shops.show');
             Route::post('/admin/shops/{id}/confirm', [AdminShopController::class, 'confirm'])->name('shops.confirm');
+            Route::get('/admin/kyc/{userId}/{field}', [AdminShopController::class, 'kycDocument'])
+                ->whereNumber('userId')
+                ->whereIn('field', ['identity_card_in_front', 'identity_card_in_back', 'identity_card_with_the_person', 'drivers_license'])
+                ->name('kyc.document');
 
             // Catégories
             Route::get('/admin/categories', [AdminCategoryController::class, 'index'])->name('categories.index');

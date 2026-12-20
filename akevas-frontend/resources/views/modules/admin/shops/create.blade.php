@@ -150,7 +150,7 @@
                 <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
                     @foreach ($categories as $cat)
                         <label class="flex cursor-pointer items-center gap-2 rounded-lg border border-gray-100 p-2.5 text-sm hover:bg-gray-50">
-                            <input type="checkbox" name="categories[]" value="{{ $cat['id'] ?? '' }}" class="h-4 w-4 rounded border-gray-300 text-[#ed7e0f] focus:ring-[#ed7e0f]">
+                            <input type="checkbox" name="categories[]" value="{{ $cat['id'] ?? '' }}" @checked(in_array((string) ($cat['id'] ?? ''), array_map('strval', (array) old('categories', [])), true)) class="h-4 w-4 rounded border-gray-300 text-[#ed7e0f] focus:ring-[#ed7e0f]">
                             <span class="text-gray-700">{{ $cat['category_name'] ?? '' }}</span>
                         </label>
                     @endforeach

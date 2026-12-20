@@ -4,9 +4,12 @@ namespace App\Modules\Admin\Http\Controllers;
 
 use App\Core\Services\AdminApiService;
 use App\Core\Services\GeoApiService;
+use App\Core\Support\ProductNormalizer;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class AdminShopController extends Controller
@@ -16,12 +19,33 @@ class AdminShopController extends Controller
         private readonly GeoApiService $geo,
     ) {}
 
-    public function index(): View
+    public function index(): View|RedirectResponse
     {
-        $shops = $this->admin->getSellers();
+        $response = $this->admin->getSellersResponse();
+
+        if ($response->status === 401) {
+            return redirect()->route('admin.login')
+                ->withErrors(['login' => 'Votre session administrateur a expiré. Veuillez vous reconnecter.']);
+        }
+
+        if ($response->failed()) {
+            Log::warning('AdminShopController::index failed', [
+                'status' => $response->status,
+                'message' => $response->message,
+            ]);
+
+            return view('modules.admin.shops.index', [
+                'shops' => [],
+                'apiError' => $response->message ?? "Impossible de charger la liste des boutiques (erreur HTTP {$response->status}).",
+            ]);
+        }
+
+        $rawSellers = $this->admin->parseSellers($response);
+        $shops = array_map(fn (array $seller): array => $this->normalizeSellerForList($seller), $rawSellers);
 
         return view('modules.admin.shops.index', [
             'shops' => $shops,
+            'apiError' => null,
         ]);
     }
 
@@ -91,6 +115,11 @@ class AdminShopController extends Controller
         ]);
 
         $response = $this->admin->addShop($fields, $files);
+        if ($response->status === 401) {
+            return redirect()->route('admin.login')
+                ->withErrors(['login' => 'Votre session administrateur a expiré. Veuillez vous reconnecter.']);
+        }
+
         if ($response->failed()) {
             return back()
                 ->withInput($request->except('password'))
@@ -103,15 +132,92 @@ class AdminShopController extends Controller
 
     public function show(string $id): View|RedirectResponse
     {
-        $seller = $this->admin->getSeller($id);
-        if ($seller === null) {
+        $response = $this->admin->getSellerResponse($id);
+
+        if ($response->status === 401) {
+            return redirect()->route('admin.login')
+                ->withErrors(['login' => 'Votre session administrateur a expiré. Veuillez vous reconnecter.']);
+        }
+
+        if ($response->failed()) {
+            Log::warning('AdminShopController::show failed', [
+                'shop_id' => $id,
+                'status' => $response->status,
+                'message' => $response->message,
+            ]);
+
+            $error = $response->status === 404
+                ? 'Boutique introuvable.'
+                : ($response->message ?? "Impossible de charger les détails de la boutique (erreur HTTP {$response->status}).");
+
+            return redirect()->route('admin.shops.index')
+                ->withErrors(['shop' => $error]);
+        }
+
+        $seller = $this->admin->parseSeller($response);
+        if ($seller === null || $seller === []) {
             return redirect()->route('admin.shops.index')
                 ->withErrors(['shop' => 'Boutique introuvable.']);
         }
 
+        $shop = is_array($seller['shop'] ?? null) ? $seller['shop'] : [];
+        $shopId = (string) ($shop['shop_id'] ?? $shop['id'] ?? $id);
+        $state = $this->normalizeShopState($shop['state'] ?? null);
+        $shopProfile = ProductNormalizer::validImageUrl($shop['shop_profile'] ?? null);
+        $shopCover = ProductNormalizer::validImageUrl($shop['cover'] ?? null);
+
+        $gallery = [];
+        if (is_array($shop['images'] ?? null)) {
+            foreach ($shop['images'] as $img) {
+                $candidate = is_array($img) ? ($img['path'] ?? $img['url'] ?? null) : $img;
+                $valid = ProductNormalizer::validImageUrl($candidate);
+                if ($valid !== null) {
+                    $gallery[] = $valid;
+                }
+            }
+        }
+
+        $kycFields = [
+            'identity_card_in_front' => 'CNI Recto',
+            'identity_card_in_back' => 'CNI Verso',
+            'identity_card_with_the_person' => 'Photo avec CNI',
+        ];
+        $sellerId = $seller['id'] ?? null;
+        $hasNumericSellerId = is_numeric($sellerId) && (int) $sellerId > 0;
+        $kycDocs = [];
+        foreach ($kycFields as $field => $label) {
+            $url = ProductNormalizer::validImageUrl($seller[$field] ?? null);
+            if ($url !== null) {
+                $kycDocs[] = [
+                    'field' => $field,
+                    'label' => $label,
+                    'url' => $url,
+                    'proxy_url' => $hasNumericSellerId
+                        ? route('admin.kyc.document', ['userId' => (int) $sellerId, 'field' => $field])
+                        : null,
+                ];
+            }
+        }
+
+        $shopProducts = is_array($shop['products'] ?? null)
+            ? ProductNormalizer::normalizeList(array_values(array_filter($shop['products'], 'is_array')))
+            : [];
+
+        $feedbacks = is_array($seller['feedbacks'] ?? null)
+            ? array_values(array_filter($seller['feedbacks'], 'is_array'))
+            : [];
+
         return view('modules.admin.shops.show', [
             'seller' => $seller,
-            'shop' => is_array($seller['shop'] ?? null) ? $seller['shop'] : [],
+            'shop' => $shop,
+            'shopId' => $shopId,
+            'state' => $state,
+            'shopProfile' => $shopProfile,
+            'shopCover' => $shopCover,
+            'gallery' => $gallery,
+            'kycDocs' => $kycDocs,
+            'shopProducts' => $shopProducts,
+            'feedbacks' => $feedbacks,
         ]);
     }
 
@@ -122,23 +228,38 @@ class AdminShopController extends Controller
         if ($action === 'reject') {
             $validated = $request->validate([
                 'message' => ['required', 'string', 'max:1000'],
-                'user_id' => ['nullable'],
+                'user_id' => ['nullable', 'integer'],
             ], [
                 'message.required' => 'Veuillez saisir le motif du rejet.',
             ]);
+
+            $userId = $validated['user_id'] ?? null;
+            if ($userId === null) {
+                $seller = $this->admin->getSeller($id);
+                $userId = $seller['id'] ?? null;
+            }
+
+            if ($userId === null || !is_numeric($userId)) {
+                return back()->withErrors(['shop' => 'Impossible d\'identifier le propriétaire de la boutique.']);
+            }
 
             $payload = [
                 'state' => '2',
                 'isPublished' => 0,
                 'isSeller' => false,
                 'shop_level' => '1',
-                'user_id' => $validated['user_id'] ?? null,
+                'user_id' => (int) $userId,
                 'message' => $validated['message'],
             ];
 
             $response = $this->admin->confirmOrNotShop($id, $payload);
+            if ($response->status === 401) {
+                return redirect()->route('admin.login')
+                    ->withErrors(['login' => 'Votre session administrateur a expiré. Veuillez vous reconnecter.']);
+            }
+
             if ($response->failed()) {
-                return back()->withErrors(['shop' => $response->firstError() ?? 'Impossible de rejeter cette boutique.']);
+                return back()->withErrors(['shop' => $response->firstError() ?? $response->message ?? 'Impossible de rejeter cette boutique.']);
             }
 
             return redirect()->route('admin.shops.index')
@@ -153,8 +274,13 @@ class AdminShopController extends Controller
         ];
 
         $response = $this->admin->confirmOrNotShop($id, $payload);
+        if ($response->status === 401) {
+            return redirect()->route('admin.login')
+                ->withErrors(['login' => 'Votre session administrateur a expiré. Veuillez vous reconnecter.']);
+        }
+
         if ($response->failed()) {
-            return back()->withErrors(['shop' => $response->firstError() ?? 'Impossible d\'approuver cette boutique.']);
+            return back()->withErrors(['shop' => $response->firstError() ?? $response->message ?? 'Impossible d\'approuver cette boutique.']);
         }
 
         return redirect()->route('admin.shops.index')
@@ -164,18 +290,86 @@ class AdminShopController extends Controller
     public function giveCoins(Request $request): RedirectResponse
     {
         $validated = $request->validate([
-            'shop_id' => ['required', 'string'],
-            'coins' => ['required', 'integer', 'min:1'],
+            'shop_id' => ['required', 'string', 'max:64'],
+            'coins' => ['required', 'integer', 'min:1', 'max:1000000'],
+            'return_to' => ['nullable', 'in:index,show'],
         ], [
             'coins.min' => 'Le nombre de coins doit être supérieur à 0.',
+            'coins.max' => 'Le nombre de coins ne peut pas dépasser 1 000 000.',
         ]);
 
-        $response = $this->admin->sendCoinsToShop($validated['shop_id'], (int) $validated['coins']);
-        if ($response->failed()) {
-            return back()->withErrors(['coins' => $response->firstError() ?? 'Erreur lors de l\'ajout des coins.']);
+        $shopId = (string) $validated['shop_id'];
+        $coins = (int) $validated['coins'];
+        $response = $this->admin->sendCoinsToShop($shopId, $coins);
+
+        if ($response->status === 401) {
+            return redirect()->route('admin.login')
+                ->withErrors(['login' => 'Votre session administrateur a expiré. Veuillez vous reconnecter.']);
         }
 
-        return redirect()->route('admin.shops.index')
-            ->with('success', $validated['coins'].' coins ajoutés avec succès.');
+        if ($response->failed()) {
+            return back()->withErrors(['coins' => $response->firstError() ?? $response->message ?? 'Erreur lors de l\'ajout des coins.']);
+        }
+
+        $redirect = ($validated['return_to'] ?? 'index') === 'show'
+            ? redirect()->route('admin.shops.show', $shopId)
+            : redirect()->route('admin.shops.index');
+
+        return $redirect->with('success', $coins.' coins ajoutés avec succès.');
+    }
+
+    public function kycDocument(int $userId, string $field): Response
+    {
+        $res = $this->admin->getKycDocument($userId, $field);
+        if ($res === null) {
+            abort(404);
+        }
+
+        return response($res->body(), 200, [
+            'Content-Type' => $res->header('Content-Type') ?: 'image/jpeg',
+            'Cache-Control' => 'private, max-age=300',
+        ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $seller
+     * @return array<string, mixed>
+     */
+    private function normalizeSellerForList(array $seller): array
+    {
+        $shop = is_array($seller['shop'] ?? null) ? $seller['shop'] : [];
+        $shopId = (string) ($shop['shop_id'] ?? $shop['id'] ?? '');
+
+        return [
+            'id' => (string) ($seller['id'] ?? ''),
+            'firstName' => (string) ($seller['firstName'] ?? ''),
+            'lastName' => (string) ($seller['lastName'] ?? ''),
+            'email' => (string) ($seller['email'] ?? ''),
+            'phone_number' => (string) ($seller['phone_number'] ?? ''),
+            'created_at' => (string) ($seller['created_at'] ?? ''),
+            'shop_id' => $shopId,
+            'has_shop' => $shopId !== '',
+            'shop_name' => (string) ($shop['shop_name'] ?? 'Boutique sans nom'),
+            'shop_key' => (string) ($shop['shop_key'] ?? ''),
+            'shop_profile' => ProductNormalizer::validImageUrl($shop['shop_profile'] ?? null) ?? '',
+            'town' => (string) ($shop['town'] ?? ''),
+            'quarter' => (string) ($shop['quarter'] ?? ''),
+            'state' => $this->normalizeShopState($shop['state'] ?? null),
+            'products_count' => (int) ($shop['products_count'] ?? 0),
+            'coins' => (int) ($shop['coins'] ?? 0),
+        ];
+    }
+
+    private function normalizeShopState(mixed $raw): string
+    {
+        if ($raw === '1' || $raw === 1) {
+            return '1';
+        }
+
+        if ($raw === '2' || $raw === 2) {
+            return '2';
+        }
+
+        return '0';
     }
 }

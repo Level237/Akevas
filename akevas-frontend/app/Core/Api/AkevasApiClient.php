@@ -15,6 +15,8 @@ class AkevasApiClient
 {
     private ?Portal $portal = null;
 
+    private ?int $timeoutOverride = null;
+
     public function __construct(
         private readonly PortalSessionManager $sessions,
     ) {}
@@ -26,6 +28,14 @@ class AkevasApiClient
     {
         $clone = clone $this;
         $clone->portal = $portal;
+
+        return $clone;
+    }
+
+    public function withTimeout(int $seconds): self
+    {
+        $clone = clone $this;
+        $clone->timeoutOverride = max(1, $seconds);
 
         return $clone;
     }
@@ -158,7 +168,7 @@ class AkevasApiClient
     {
         $request = Http::acceptJson()
             ->withOptions(['verify' => (bool) config('akevas.api.verify_ssl', true)])
-            ->timeout((int) config('akevas.api.timeout', 15))
+            ->timeout($this->timeoutOverride ?? (int) config('akevas.api.timeout', 15))
             ->connectTimeout((int) config('akevas.api.connect_timeout', 5));
 
         if ($this->portal !== null) {

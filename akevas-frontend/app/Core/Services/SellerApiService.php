@@ -36,7 +36,7 @@ class SellerApiService
      */
     public function createSeller(array $fields, array $files = []): ApiResponse
     {
-        return $this->api->postMultipart('create/seller', $fields, $files);
+        return $this->api->withTimeout(60)->postMultipart('create/seller', $fields, $files);
     }
 
     public function checkEmailAndPhone(string $email, string $phone): ApiResponse

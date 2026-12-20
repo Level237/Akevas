@@ -86,12 +86,38 @@ class AdminApiService
 
     // === Boutiques / Vendeurs ===
 
+    public function getSellersResponse(): ApiResponse
+    {
+        return $this->client()->withTimeout(45)->get('v1/sellers');
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function parseSellers(ApiResponse $response): array
+    {
+        return $this->extractList($response);
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
     public function getSellers(): array
     {
-        return $this->extractList($this->client()->get('v1/sellers'));
+        return $this->parseSellers($this->getSellersResponse());
+    }
+
+    public function getSellerResponse(string|int $id): ApiResponse
+    {
+        return $this->client()->withTimeout(30)->get('v1/sellers/'.rawurlencode((string) $id));
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function parseSeller(ApiResponse $response): ?array
+    {
+        return $this->extractObject($response);
     }
 
     /**
@@ -99,7 +125,7 @@ class AdminApiService
      */
     public function getSeller(string|int $id): ?array
     {
-        return $this->extractObject($this->client()->get("v1/sellers/{$id}"));
+        return $this->parseSeller($this->getSellerResponse($id));
     }
 
     /**
@@ -107,15 +133,38 @@ class AdminApiService
      */
     public function confirmOrNotShop(string|int $shopId, array $payload): ApiResponse
     {
-        return $this->client()->post("v1/shop/confirm/{$shopId}", $payload);
+        return $this->client()->post('v1/shop/confirm/'.rawurlencode((string) $shopId), $payload);
     }
 
     public function sendCoinsToShop(string|int $shopId, int $coins): ApiResponse
     {
         return $this->client()->post('v1/give/coins', [
-            'shopId' => $shopId,
+            'shopId' => (string) $shopId,
             'coins' => $coins,
         ]);
+    }
+
+    public function getKycDocument(int $userId, string $field): ?Response
+    {
+        $baseUrl = rtrim((string) config('akevas.api.base_url'), '/');
+        $verifySsl = (bool) config('akevas.api.verify_ssl', true);
+        $token = $this->sessions->accessToken(Portal::Admin);
+
+        try {
+            $request = Http::withOptions(['verify' => $verifySsl])
+                ->timeout(15)
+                ->connectTimeout((int) config('akevas.api.connect_timeout', 5));
+
+            if ($token !== null) {
+                $request = $request->withToken($token);
+            }
+
+            $response = $request->get("{$baseUrl}/v1/kyc/document/{$userId}/{$field}");
+
+            return $response->successful() ? $response : null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /**
@@ -124,7 +173,7 @@ class AdminApiService
      */
     public function addShop(array $fields, array $files = []): ApiResponse
     {
-        return $this->client()->postMultipart('v1/add/shop', $fields, $files);
+        return $this->client()->withTimeout(60)->postMultipart('v1/add/shop', $fields, $files);
     }
 
     // === Produits ===

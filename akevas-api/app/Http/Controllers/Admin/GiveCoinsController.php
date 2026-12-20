@@ -14,7 +14,7 @@ class GiveCoinsController extends Controller
     public function giveCoins(Request $request)
     {
         $validated = $request->validate([
-            'shopId' => 'required|integer|exists:shops,id',
+            'shopId' => 'required|string|exists:shops,id',
             'coins' => 'required|integer|min:1|max:1000000',
         ]);
 
