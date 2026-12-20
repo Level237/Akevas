@@ -4,11 +4,8 @@
 @section('page_title', 'Commandes')
 
 @section('content')
-    @if ($isSeller === 0)
-        <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center max-w-xl mx-auto">
-            <h2 class="text-lg font-bold text-slate-900">Boutique en attente d'activation</h2>
-            <p class="text-sm text-slate-600 mt-2">Vos commandes apparaîtront ici dès que votre boutique sera validée.</p>
-        </div>
+    @if (!($isSellerValidated ?? ($isSeller === 1)))
+        <x-seller.account-not-activated :store-state="$storeState ?? ($sellerData['shop']['state'] ?? '0')" />
     @else
         <div class="space-y-5">
             {{-- Status filter pills --}}

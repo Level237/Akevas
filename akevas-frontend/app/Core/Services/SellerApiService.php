@@ -47,6 +47,13 @@ class SellerApiService
         ]);
     }
 
+    public function checkShopStatus(string $email): ApiResponse
+    {
+        return $this->api->post('check/shop/status', [
+            'email' => $email,
+        ]);
+    }
+
     /**
      * @return list<array<string, mixed>>
      */
@@ -147,6 +154,8 @@ class SellerApiService
      */
     public function updateProduct(string|int $id, array $fields, array $files = []): ApiResponse
     {
+        $fields['_method'] = 'PUT';
+
         return $this->client()->postMultipart("v1/seller/products/{$id}", $fields, $files);
     }
 
@@ -322,6 +331,63 @@ class SellerApiService
     public function getAllCategories(): array
     {
         $response = $this->api->get('categories');
+
+        return $this->extractList($response);
+    }
+
+    /**
+     * @param  list<int|string>  $categoryIds
+     * @return list<array<string, mixed>>
+     */
+    public function getSubCategories(array $categoryIds, int|string $genderId): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $categoryIds), fn (int $id) => $id > 0));
+        if (empty($ids) || (int) $genderId <= 0) {
+            return [];
+        }
+
+        $response = $this->api->get('get/sub-categories/'.implode(',', $ids).'/'.$genderId);
+        if ($response->failed() || !is_array($response->data)) {
+            return [];
+        }
+
+        if (isset($response->data['categories']) && is_array($response->data['categories'])) {
+            return array_values(array_filter($response->data['categories'], 'is_array'));
+        }
+
+        return $this->extractList($response);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function getAttributeValues(int|string $attributeId = 1): array
+    {
+        $response = $this->api->get("attributes/value/{$attributeId}");
+
+        return $this->extractList($response);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function getAttributeByCategory(): array
+    {
+        $response = $this->api->get('categories/attributes');
+
+        return $this->extractList($response);
+    }
+
+    /**
+     * @return list<array<string, mixed>>
+     */
+    public function getAttributeValueByGroup(int|string $attributeId): array
+    {
+        if ((int) $attributeId <= 0) {
+            return [];
+        }
+
+        $response = $this->api->get("attributes/value/by/group/{$attributeId}");
 
         return $this->extractList($response);
     }

@@ -49,6 +49,10 @@ Route::domain(config('akevas.domains.seller'))
 
             Route::get('/seller-registration/security-info', [SellerAuthController::class, 'showSecurityInfo'])->name('register.security');
             Route::post('/seller-registration/security-info', [SellerAuthController::class, 'storeSecurityInfo'])->name('register.security.store');
+
+            Route::get('/seller-registration/generating', [SellerAuthController::class, 'showGenerating'])->name('register.generating');
+            Route::post('/seller-registration/generating/start', [SellerAuthController::class, 'startGeneration'])->name('register.generating.start');
+            Route::post('/seller-registration/generating/status', [SellerAuthController::class, 'checkGenerationStatus'])->name('register.generating.status');
         });
 
         // Espace vendeur authentifié
@@ -56,6 +60,8 @@ Route::domain(config('akevas.domains.seller'))
             Route::get('/seller/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
             // Produits
+            Route::get('/_seller/products/sub-categories', [SellerProductController::class, 'subCategories'])->name('products.sub-categories');
+            Route::get('/_seller/products/attribute-values/{attributeId}', [SellerProductController::class, 'attributeValuesByGroup'])->name('products.attribute-values');
             Route::get('/seller/products', [SellerProductController::class, 'index'])->name('products.index');
             Route::get('/seller/create-product', [SellerProductController::class, 'create'])->name('products.create');
             Route::post('/seller/create-product', [SellerProductController::class, 'store'])->name('products.store');

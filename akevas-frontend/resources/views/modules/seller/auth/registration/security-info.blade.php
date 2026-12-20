@@ -33,22 +33,6 @@
     >
         @csrf
 
-        {{-- Overlay de génération pendant la soumission finale --}}
-        <div x-show="submitting" x-cloak class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-gradient-to-b from-blue-50 to-white px-4">
-            <div class="w-full max-w-md space-y-6 text-center">
-                <div class="mx-auto flex h-20 w-20 items-center justify-center rounded-2xl bg-orange-100 text-[#ed7e0f]">
-                    <i class="fa-solid fa-store animate-pulse text-4xl" aria-hidden="true"></i>
-                </div>
-                <div>
-                    <h2 class="text-2xl font-bold text-gray-800">Création de votre boutique...</h2>
-                    <p class="mt-2 text-sm text-gray-600">Configuration de votre espace vendeur et envoi de votre dossier.</p>
-                </div>
-                <div class="h-2 overflow-hidden rounded-full bg-[#ed7e0f]/20">
-                    <div class="h-full w-2/3 animate-pulse rounded-full bg-[#ed7e0f]"></div>
-                </div>
-            </div>
-        </div>
-
         <div class="space-y-2 text-center">
             <i class="fa-solid fa-shield-halved text-4xl text-blue-600" aria-hidden="true"></i>
             <h2 class="text-2xl font-bold text-gray-900">Sécurisez votre compte</h2>

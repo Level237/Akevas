@@ -11,6 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -348,7 +349,7 @@ class SellerAuthController extends Controller
 
     /*
     |--------------------------------------------------------------------------
-    | Étape 6 : Sécurité & soumission finale à l'API (100%)
+    | Étape 6 : Sécurité (100%)
     |--------------------------------------------------------------------------
     */
     public function showSecurityInfo(): View|RedirectResponse
@@ -376,12 +377,61 @@ class SellerAuthController extends Controller
             'accept_terms.accepted' => 'Veuillez lire et cocher la case de condition générale de confidentialité.',
         ]);
 
+        $draft = $this->ensureDraft();
+        $draft['security'] = [
+            'password_encrypted' => Crypt::encryptString($validated['password']),
+            'accepted' => true,
+        ];
+        $draft['dispatched'] = false;
+        $this->saveDraft($draft);
+
+        return redirect()->route('seller.register.generating');
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | Étape finale : Génération asynchrone de la boutique (StoreGenerationPage)
+    |--------------------------------------------------------------------------
+    */
+    public function showGenerating(): View|RedirectResponse
+    {
+        if ($redirect = $this->guardUpTo('security')) {
+            return $redirect;
+        }
+
+        return view('modules.seller.auth.registration.generating');
+    }
+
+    public function startGeneration(): JsonResponse
+    {
+        if ($this->guardUpTo('security') !== null) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Session d\'inscription incomplète. Veuillez reprendre depuis le début.',
+            ], 422);
+        }
+
         $draft = $this->draft();
+
+        // Idempotent : ne relance pas le job si déjà envoyé dans cette session
+        if (!empty($draft['dispatched'])) {
+            return response()->json(['ok' => true, 'already_dispatched' => true]);
+        }
+
         $personal = $draft['personal'];
         $identity = $draft['identity'];
         $shop = $draft['shop'];
         $type = $draft['type'];
         $address = $draft['address'];
+
+        try {
+            $password = Crypt::decryptString($draft['security']['password_encrypted']);
+        } catch (\Throwable) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Session de sécurité invalide. Veuillez ressaisir votre mot de passe.',
+            ], 422);
+        }
 
         $fields = [
             'firstName' => $personal['firstName'],
@@ -398,7 +448,7 @@ class SellerAuthController extends Controller
             'product_type' => $type['product_type'],
             'town_id' => $address['town_id'],
             'quarter_id' => $address['quarter_id'],
-            'password' => $validated['password'],
+            'password' => $password,
         ];
 
         $files = array_filter([
@@ -414,26 +464,56 @@ class SellerAuthController extends Controller
 
         $response = $this->sellers->createSeller($fields, $files);
         if ($response->failed()) {
-            return back()->withErrors([
-                'register' => $response->firstError() ?? 'Une erreur est survenue lors de la création de votre boutique.',
-            ]);
+            return response()->json([
+                'ok' => false,
+                'message' => $response->firstError() ?? 'Une erreur est survenue lors de la création de votre boutique.',
+            ], $response->status >= 400 ? $response->status : 500);
         }
 
-        // Nettoyage des fichiers temporaires et de la session d'onboarding
+        // Nettoyage des fichiers temporaires locaux une fois transmis à l'API
         if (!empty($draft['draft_id'])) {
             Storage::disk('local')->deleteDirectory("seller-onboarding/{$draft['draft_id']}");
         }
-        session()->forget(self::SESSION_KEY);
 
-        // Connexion automatique au portail vendeur
-        $login = $this->auth->login(Portal::Seller, $personal['phone_number'], $validated['password']);
-        if ($login->failed()) {
-            return redirect()->route('seller.login')
-                ->with('success', 'Votre boutique a été créée avec succès. Connectez-vous pour accéder à votre tableau de bord.');
+        $draft['dispatched'] = true;
+        $this->saveDraft($draft);
+
+        return response()->json(['ok' => true]);
+    }
+
+    public function checkGenerationStatus(): JsonResponse
+    {
+        $draft = $this->draft();
+        $email = $draft['personal']['email'] ?? null;
+        $phone = $draft['personal']['phone_number'] ?? null;
+        $encryptedPassword = $draft['security']['password_encrypted'] ?? null;
+
+        if (!$email || !$phone || !$encryptedPassword) {
+            return response()->json(['exists' => false, 'expired' => true], 422);
         }
 
-        return redirect()->route('seller.dashboard')
-            ->with('success', 'Bienvenue sur Akevas Vendeur ! Votre dossier est en cours de vérification.');
+        $response = $this->sellers->checkShopStatus($email);
+        $data = is_array($response->data) ? $response->data : [];
+        $exists = $response->ok && !empty($data['exists']);
+
+        if (!$exists) {
+            return response()->json(['exists' => false]);
+        }
+
+        try {
+            $password = Crypt::decryptString($encryptedPassword);
+            $login = $this->auth->login(Portal::Seller, $phone, $password);
+            $redirect = $login->ok ? route('seller.dashboard') : route('seller.login');
+        } catch (\Throwable) {
+            $redirect = route('seller.login');
+        }
+
+        session()->forget(self::SESSION_KEY);
+
+        return response()->json([
+            'exists' => true,
+            'redirect' => $redirect,
+        ]);
     }
 
     /*
@@ -527,15 +607,24 @@ class SellerAuthController extends Controller
         return !empty($a['town_id']) && !empty($a['quarter_id']);
     }
 
+    private function hasSecurity(): bool
+    {
+        $s = $this->draft()['security'] ?? [];
+
+        return !empty($s['password_encrypted']) && !empty($s['accepted']);
+    }
+
     private function guardUpTo(string $step): ?RedirectResponse
     {
         if (!$this->hasPersonal()) {
             return redirect()->route('seller.register.personal');
         }
-        if (!$this->hasIdentity()) {
+        // Si les fichiers d'identité ont déjà été transmis (dispatched === true), autoriser l'accès à generating
+        $dispatched = !empty($this->draft()['dispatched']);
+        if (!$dispatched && !$this->hasIdentity()) {
             return redirect()->route('seller.register.identity');
         }
-        if (!$this->hasShop()) {
+        if (!$dispatched && !$this->hasShop()) {
             return redirect()->route('seller.register.shop');
         }
         if ($step === 'shop') {
@@ -549,6 +638,12 @@ class SellerAuthController extends Controller
         }
         if (!$this->hasAddress()) {
             return redirect()->route('seller.register.address');
+        }
+        if ($step === 'address') {
+            return null;
+        }
+        if (!$this->hasSecurity()) {
+            return redirect()->route('seller.register.security');
         }
 
         return null;

@@ -19,8 +19,9 @@ class DashboardController extends Controller
         $storeState = (string) ($shop['state'] ?? '0');
         $shopLevel = (int) ($shop['level'] ?? 0);
         $coins = (int) ($shop['coins'] ?? 0);
-        $isSeller = (int) ($sellerData['isSeller'] ?? 1);
+        $isSeller = (int) ($sellerData['isSeller'] ?? 0);
         $rejectedCount = (int) ($sellerData['last_feedbacks_product_verification'] ?? 0);
+        $unreadNotificationsCount = (int) ($sellerData['notifications_is_count'] ?? 0);
 
         $shopImages = is_array($shop['images'] ?? null) ? $shop['images'] : [];
         $galleryEmpty = count(array_filter($shopImages, function ($img): bool {
@@ -37,43 +38,55 @@ class DashboardController extends Controller
         $statusMeta = match ($storeState) {
             '1' => [
                 'title' => 'Boutique approuvée',
-                'description' => 'Votre boutique est validée et visible sur Akevas. Vous pouvez vendre vos produits.',
-                'bg' => 'bg-emerald-50 border-emerald-200 text-emerald-800',
-                'icon_bg' => 'bg-emerald-100 text-emerald-700',
+                'description' => 'Votre boutique a été validée. Vous pouvez commencer à vendre',
+                'text_color' => 'text-emerald-600',
+                'bg' => 'bg-emerald-50 border-emerald-200',
                 'estimate' => null,
             ],
             '2' => [
                 'title' => 'Validation refusée',
-                'description' => 'Votre demande n\'a pas été approuvée. Consultez le motif ci-dessous et mettez à jour vos documents.',
-                'bg' => 'bg-rose-50 border-rose-200 text-rose-800',
-                'icon_bg' => 'bg-rose-100 text-rose-700',
+                'description' => "Votre demande n'a pas été approuvée. Consultez les détails ci-dessous",
+                'text_color' => 'text-rose-600',
+                'bg' => 'bg-rose-50 border-rose-200',
                 'estimate' => null,
             ],
             default => [
                 'title' => 'En attente de validation',
-                'description' => 'Votre demande est en cours d\'examen par notre équipe.',
-                'bg' => 'bg-amber-50 border-amber-200 text-amber-800',
-                'icon_bg' => 'bg-amber-100 text-amber-700',
-                'estimate' => '24 à 48 heures',
+                'description' => "Votre demande est en cours d'examen par notre équipe",
+                'text_color' => 'text-amber-600',
+                'bg' => 'bg-amber-50 border-amber-200',
+                'estimate' => '24-48 heures',
             ],
         };
 
-        $recentOrders = [];
-        $notifications = [];
-        if ($isSeller !== 0) {
-            $recentOrders = array_slice($this->sellers->getOrders(), 0, 5);
-            $notifications = array_slice($this->sellers->getRecentNotifications(), 0, 5);
+        $feedbacks = [];
+        if (isset($sellerData['feedbacks']) && is_array($sellerData['feedbacks'])) {
+            $feedbacks = array_values(array_filter($sellerData['feedbacks'], 'is_array'));
+        } elseif (!empty($sellerData['feedback'])) {
+            $fb = $sellerData['feedback'];
+            $feedbacks = [is_array($fb) ? $fb : ['id' => 1, 'message' => (string) $fb]];
+        } elseif (!empty($sellerData['last_feedback'])) {
+            $fb = $sellerData['last_feedback'];
+            $feedbacks = [is_array($fb) ? $fb : ['id' => 1, 'message' => (string) $fb]];
+        } elseif (!empty($shop['feedback'])) {
+            $fb = $shop['feedback'];
+            $feedbacks = [is_array($fb) ? $fb : ['id' => 1, 'message' => (string) $fb]];
         }
 
         $stats = [
-            'products_count' => (int) ($sellerData['products_count'] ?? $sellerData['total_products'] ?? ($shop['products_count'] ?? 0)),
-            'orders_count' => (int) ($sellerData['orders_count'] ?? $sellerData['total_orders'] ?? count($recentOrders)),
-            'revenue' => (float) ($sellerData['total_revenue'] ?? $sellerData['revenue'] ?? ($shop['balance'] ?? 0)),
-            'views' => (int) ($shop['views'] ?? $sellerData['views'] ?? 0),
+            'visits' => (int) ($shop['visitTotal'] ?? $shop['views'] ?? $sellerData['views'] ?? 0),
+            'products_count' => (int) ($shop['products_count'] ?? $sellerData['products_count'] ?? $sellerData['total_products'] ?? 0),
+            'orders_count' => (int) ($shop['orders_count'] ?? $sellerData['orders_count'] ?? $sellerData['total_orders'] ?? 0),
+            'revenue' => (float) ($shop['total_earnings'] ?? $sellerData['total_revenue'] ?? $sellerData['revenue'] ?? ($shop['balance'] ?? 0)),
             'coins' => $coins,
         ];
 
-        $feedback = $sellerData['feedback'] ?? $sellerData['last_feedback'] ?? ($shop['feedback'] ?? null);
+        $completedSteps = match (true) {
+            $shopLevel >= 4 => 3,
+            $shopLevel === 3 => 2,
+            $shopLevel === 2 => 1,
+            default => 0,
+        };
 
         return view('modules.seller.dashboard', [
             'sellerData' => $sellerData,
@@ -82,13 +95,14 @@ class DashboardController extends Controller
             'shopLevel' => $shopLevel,
             'coins' => $coins,
             'isSeller' => $isSeller,
+            'isSellerValidated' => !empty($sellerData) && $isSeller === 1 && $storeState === '1',
             'rejectedCount' => $rejectedCount,
+            'unreadNotificationsCount' => $unreadNotificationsCount,
             'galleryEmpty' => $galleryEmpty,
             'statusMeta' => $statusMeta,
             'stats' => $stats,
-            'recentOrders' => $recentOrders,
-            'notifications' => $notifications,
-            'feedback' => $feedback,
+            'feedbacks' => $feedbacks,
+            'completedSteps' => $completedSteps,
         ]);
     }
 }

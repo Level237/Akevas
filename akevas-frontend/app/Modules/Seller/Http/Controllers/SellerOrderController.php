@@ -17,10 +17,15 @@ class SellerOrderController extends Controller
     public function index(Request $request): View
     {
         $sellerData = $this->sellers->currentSeller() ?? [];
-        $isSeller = (int) ($sellerData['isSeller'] ?? 1);
+        $shop = is_array($sellerData['shop'] ?? null) ? $sellerData['shop'] : [];
+        $isSeller = (int) ($sellerData['isSeller'] ?? 0);
+        $storeState = (string) ($shop['state'] ?? '0');
+        $isSellerValidated = !empty($sellerData)
+            && $isSeller === 1
+            && (!array_key_exists('state', $shop) || (string) $shop['state'] === '1');
         $statusFilter = trim((string) $request->query('status', 'all'));
 
-        $orders = $isSeller !== 0 ? $this->sellers->getOrders() : [];
+        $orders = $isSellerValidated ? $this->sellers->getOrders() : [];
 
         $counts = [
             'all' => count($orders),
@@ -36,7 +41,11 @@ class SellerOrderController extends Controller
 
         return view('modules.seller.orders.index', [
             'sellerData' => $sellerData,
+            'shop' => $shop,
+            'coins' => (int) ($shop['coins'] ?? 0),
             'isSeller' => $isSeller,
+            'isSellerValidated' => $isSellerValidated,
+            'storeState' => $storeState,
             'orders' => $orders,
             'counts' => $counts,
             'statusFilter' => $statusFilter,

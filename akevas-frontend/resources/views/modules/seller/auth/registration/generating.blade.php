@@ -1,0 +1,174 @@
+@extends('layouts.base')
+
+@section('title', 'Création de votre boutique — Akevas')
+@section('body_class', 'min-h-screen bg-gradient-to-b from-blue-50 to-white text-slate-900 antialiased')
+
+@section('layout')
+    <div
+        class="flex min-h-screen flex-col items-center justify-center bg-gradient-to-b from-blue-50 to-white px-4"
+        x-data="{
+            steps: [
+                'Création de votre boutique...',
+                'Configuration de votre espace vendeur...',
+                'Préparation de vos outils de vente...',
+                'Finalisation de votre compte...'
+            ],
+            currentStep: 0,
+            progress: 0,
+            error: null,
+            pollTimer: null,
+            progressTimer: null,
+            startUrl: @js(route('seller.register.generating.start')),
+            statusUrl: @js(route('seller.register.generating.status')),
+            csrfToken: @js(csrf_token()),
+
+            async init() {
+                // 1. Lancer immédiatement la création asynchrone côté backend
+                try {
+                    const res = await fetch(this.startUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': this.csrfToken,
+                        },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.ok === false) {
+                        this.error = data.message || 'Une erreur est survenue lors de la création de votre boutique. Veuillez actualiser la page et réessayer.';
+                        return;
+                    }
+                } catch (e) {
+                    this.error = 'Une erreur est survenue lors de la création de votre boutique. Veuillez actualiser la page et réessayer.';
+                    return;
+                }
+
+                // 2. Animer les 3 premières étapes pendant l'exécution du job (0% -> 75%)
+                this.animateProgressTo(75);
+
+                // 3. Poller le statut réel de la boutique toutes les 3.5s
+                this.checkStatus();
+                this.pollTimer = setInterval(() => this.checkStatus(), 3500);
+            },
+
+            animateProgressTo(target) {
+                clearInterval(this.progressTimer);
+                this.progressTimer = setInterval(() => {
+                    if (this.progress >= target) {
+                        clearInterval(this.progressTimer);
+                        return;
+                    }
+                    this.progress += 1;
+                    if (this.progress < 25) this.currentStep = 0;
+                    else if (this.progress < 50) this.currentStep = 1;
+                    else if (this.progress < 75) this.currentStep = 2;
+                    else this.currentStep = 3;
+                }, 120);
+            },
+
+            async checkStatus() {
+                if (this.error) {
+                    clearInterval(this.pollTimer);
+                    return;
+                }
+                try {
+                    const res = await fetch(this.statusUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-CSRF-TOKEN': this.csrfToken,
+                        },
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (data.exists === true && data.redirect) {
+                        clearInterval(this.pollTimer);
+                        clearInterval(this.progressTimer);
+                        this.currentStep = 3;
+                        this.progress = 100;
+                        setTimeout(() => {
+                            window.location.href = data.redirect;
+                        }, 1000);
+                    }
+                } catch (e) {
+                    // Réessai automatique au prochain tick
+                }
+            }
+        }"
+    >
+        {{-- État d'erreur (fidèle à StoreGenerationPage.tsx) --}}
+        <template x-if="error">
+            <div class="w-full max-w-md rounded-lg bg-red-50 p-6 text-center shadow-lg">
+                <h3 class="mb-4 text-xl font-bold text-red-700">Erreur</h3>
+                <p class="mb-4 text-red-600" x-text="error"></p>
+                <button
+                    type="button"
+                    @click="window.location.reload()"
+                    class="cursor-pointer rounded-lg bg-red-600 px-6 py-2 text-white transition hover:bg-red-700"
+                >
+                    Actualiser la page
+                </button>
+            </div>
+        </template>
+
+        {{-- État de progression (fidèle à StoreGenerationPage.tsx) --}}
+        <template x-if="!error">
+            <div class="w-full max-w-2xl space-y-8">
+                {{-- Icône Boutique animée --}}
+                <div class="flex justify-center">
+                    <div class="animate-bounce">
+                        <i class="fa-solid fa-store text-7xl text-[#ed7e0f]" aria-hidden="true"></i>
+                    </div>
+                </div>
+
+                {{-- Texte de progression --}}
+                <div class="space-y-2 text-center">
+                    <h2
+                        class="text-2xl font-bold text-gray-800"
+                        x-text="progress === 100 ? 'Configuration terminée !' : 'Configuration en cours...'"
+                    >Configuration en cours...</h2>
+                    <p class="text-gray-600" x-text="steps[currentStep]">Création de votre boutique...</p>
+                </div>
+
+                {{-- Barre de progression --}}
+                <div class="relative pt-1">
+                    <div class="mb-2 flex items-center justify-between">
+                        <span class="inline-block rounded-full bg-[#ed7e0f]/10 px-2.5 py-1 text-xs font-semibold uppercase text-[#ed7e0f]">
+                            Progression
+                        </span>
+                        <span class="inline-block text-xs font-semibold text-[#ed7e0f]" x-text="`${progress}%`">0%</span>
+                    </div>
+                    <div class="mb-4 flex h-2 overflow-hidden rounded-full bg-[#ed7e0f]/20">
+                        <div
+                            class="bg-[#ed7e0f] transition-all duration-300 ease-out"
+                            :style="`width: ${progress}%`"
+                        ></div>
+                    </div>
+                </div>
+
+                {{-- Icône de validation à 100% --}}
+                <div x-show="progress === 100" x-cloak class="flex justify-center">
+                    <i class="fa-regular fa-circle-check text-6xl text-[#ed7e0f]" aria-hidden="true"></i>
+                </div>
+
+                {{-- Liste des 4 étapes --}}
+                <div class="space-y-2">
+                    <template x-for="(label, idx) in steps" :key="label">
+                        <div
+                            class="flex items-center space-x-3 transition-opacity duration-300"
+                            :class="idx <= currentStep ? 'opacity-100' : 'opacity-30'"
+                        >
+                            <div
+                                class="h-2 w-2 rounded-full"
+                                :class="idx <= currentStep ? 'bg-[#ed7e0f]' : 'bg-gray-300'"
+                            ></div>
+                            <span
+                                class="text-sm"
+                                :class="idx <= currentStep ? 'text-gray-800' : 'text-gray-400'"
+                                x-text="label"
+                            ></span>
+                        </div>
+                    </template>
+                </div>
+            </div>
+        </template>
+    </div>
+@endsection

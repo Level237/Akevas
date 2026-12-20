@@ -1,6 +1,6 @@
 @extends('layouts.base')
 
-@section('body_class', 'min-h-screen bg-[#F8F9FC] text-slate-900 antialiased')
+@section('body_class', 'min-h-screen bg-gray-50 text-slate-900 antialiased')
 
 @section('layout')
     @php
@@ -8,208 +8,354 @@
         $sellerCoins = $coins ?? (int) ($sellerShop['coins'] ?? 0);
         $shopId = $sellerShop['shop_id'] ?? $sellerShop['id'] ?? null;
         $shopName = $sellerShop['shop_name'] ?? ($portalUser['userName'] ?? $portalUser['name'] ?? 'Ma boutique');
-        $shopLogo = $sellerShop['shop_profile'] ?? null;
+        $shopEmail = trim((string) ($sellerData['email'] ?? $portalUser['email'] ?? ''));
+        $unreadCount = (int) ($unreadNotificationsCount ?? ($sellerData['notifications_is_count'] ?? 0));
         $clientDomain = config('akevas.domains.client');
 
-        $navItems = [
-            ['route' => 'seller.dashboard', 'label' => 'Accueil', 'match' => 'seller.dashboard', 'icon' => 'home'],
-            ['route' => 'seller.products.index', 'label' => 'Produits', 'match' => 'seller.products.*', 'icon' => 'bag'],
-            ['route' => 'seller.orders.index', 'label' => 'Commandes', 'match' => 'seller.orders.*', 'icon' => 'cart'],
-            ['route' => 'seller.pro', 'label' => 'Boost', 'match' => 'seller.pro*', 'icon' => 'zap'],
-            ['route' => 'seller.account', 'label' => 'Compte', 'match' => 'seller.account', 'icon' => 'user'],
+        $avatarUser = [
+            'userName' => $sellerData['firstName'] ?? $shopName,
+            'profile' => $sellerShop['shop_profile'] ?? null,
         ];
+
+        $isAccountValidated = isset($isSellerValidated)
+            ? (bool) $isSellerValidated
+            : (
+                ((!empty($sellerData) && (int) ($sellerData['isSeller'] ?? 0) === 1)
+                    || (empty($sellerData) && (int) ($isSeller ?? ($portalUser['isSeller'] ?? 0)) === 1))
+                && (!array_key_exists('state', $sellerShop) || (string) $sellerShop['state'] === '1')
+            );
     @endphp
 
-    <div class="min-h-screen flex bg-[#F8F9FC]" x-data="{ drawerOpen: false }">
-        {{-- Desktop compact sidebar (fidèle à SidebarLeft.tsx) --}}
-        <aside class="hidden md:flex fixed top-0 left-0 h-screen w-[88px] flex-col items-center py-4 bg-white rounded-tr-3xl rounded-br-3xl shadow-md border-r border-[#ed7e0f]/10 z-40">
-            <a href="{{ route('seller.products.create') }}" title="Nouveau produit" class="mb-7 mt-1 flex items-center justify-center w-11 h-11 rounded-2xl bg-[#6e0a13] text-white shadow-md hover:scale-105 transition-transform">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                <span class="sr-only">Créer un produit</span>
-            </a>
+    <div class="min-h-screen bg-gray-50" x-data="{ drawerOpen: false, searchOpen: false }">
+        {{-- SidebarLeft compact desktop (icônes fines non foncées) --}}
+        <aside class="fixed left-0 top-0 z-50 hidden h-screen w-[84px] flex-col items-center rounded-br-3xl rounded-tr-3xl border-r border-slate-200/70 bg-white/95 py-4 shadow-lg backdrop-blur-md md:flex">
+            @if ($isAccountValidated)
+                <a href="{{ route('seller.products.create') }}" title="Créer un produit" class="mb-8 mt-2 flex h-10 w-10 items-center justify-center rounded-2xl bg-[#6e0a13] text-white shadow-md transition-transform hover:scale-105">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    <span class="sr-only">Créer</span>
+                </a>
+            @else
+                <span title="Compte en attente de validation" aria-disabled="true" class="mb-8 mt-2 flex h-10 w-10 cursor-not-allowed items-center justify-center rounded-2xl bg-slate-200 text-slate-400">
+                    <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+                    <span class="sr-only">Création désactivée</span>
+                </span>
+            @endif
 
-            <nav class="flex flex-col gap-1.5 flex-1 w-full px-1.5 items-center">
-                <a href="{{ route('seller.dashboard') }}" class="relative group flex flex-col items-center w-full py-2.5 rounded-xl transition {{ request()->routeIs('seller.dashboard') ? 'bg-[#6e0a13]/10 text-[#ed7e0f] font-semibold' : 'text-slate-500 hover:bg-[#6e0a13]/5 hover:text-[#6e0a13]' }}">
-                    <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                    <span class="text-[10px] leading-tight">Accueil</span>
-                    @if (request()->routeIs('seller.dashboard'))
-                        <span class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#ed7e0f] rounded-r-full"></span>
-                    @endif
+            <nav class="flex w-full flex-1 flex-col items-center gap-1.5 px-1.5" aria-label="Navigation vendeur">
+                @php
+                    $isDash = request()->routeIs('seller.dashboard');
+                    $isProd = request()->routeIs('seller.products.*');
+                    $isOrd = request()->routeIs('seller.orders.*');
+                    $isAcc = request()->routeIs('seller.account');
+                @endphp
+
+                <a href="{{ route('seller.dashboard') }}" class="group relative flex w-full flex-col items-center rounded-xl py-2.5 transition {{ $isDash ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-slate-400 hover:bg-orange-50/70 hover:text-[#ed7e0f]' }}">
+                    <svg class="mb-1 h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75"/></svg>
+                    <span class="text-center text-[10px] font-medium leading-tight tracking-wide">Tableau de bord</span>
+                    @if($isDash)<span class="absolute -left-1.5 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[#ed7e0f]"></span>@endif
                 </a>
 
-                @if ($shopId)
-                    <a href="http://{{ $clientDomain }}/shop/{{ $shopId }}" target="_blank" rel="noopener" class="group flex flex-col items-center w-full py-2.5 rounded-xl transition text-slate-500 hover:bg-[#6e0a13]/5 hover:text-[#6e0a13]">
-                        <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 9l1-5h16l1 5M4 9v10a1 1 0 001 1h14a1 1 0 001-1V9M9 20v-6h6v6"/></svg>
-                        <span class="text-[10px] leading-tight text-center">Boutique</span>
+                @if($shopId)
+                    <a href="http://{{ $clientDomain }}/shop/{{ $shopId }}" target="_blank" rel="noopener" class="group relative flex w-full flex-col items-center rounded-xl py-2.5 text-slate-400 transition hover:bg-orange-50/70 hover:text-[#ed7e0f]">
+                        <svg class="mb-1 h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614"/></svg>
+                        <span class="text-center text-[10px] font-medium leading-tight tracking-wide">Ma Boutique</span>
                     </a>
                 @endif
 
-                <a href="{{ route('seller.products.index') }}" class="relative group flex flex-col items-center w-full py-2.5 rounded-xl transition {{ request()->routeIs('seller.products.*') ? 'bg-[#6e0a13]/10 text-[#ed7e0f] font-semibold' : 'text-slate-500 hover:bg-[#6e0a13]/5 hover:text-[#6e0a13]' }}">
-                    <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                    <span class="text-[10px] leading-tight">Produits</span>
-                    @if (request()->routeIs('seller.products.*'))
-                        <span class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#ed7e0f] rounded-r-full"></span>
-                    @endif
+                <a href="{{ route('seller.products.index') }}" class="group relative flex w-full flex-col items-center rounded-xl py-2.5 transition {{ $isProd ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-slate-400 hover:bg-orange-50/70 hover:text-[#ed7e0f]' }}">
+                    <svg class="mb-1 h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/></svg>
+                    <span class="text-[10px] font-medium tracking-wide">Produits</span>
+                    @if($isProd)<span class="absolute -left-1.5 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[#ed7e0f]"></span>@endif
                 </a>
 
-                <a href="{{ route('seller.orders.index') }}" class="relative group flex flex-col items-center w-full py-2.5 rounded-xl transition {{ request()->routeIs('seller.orders.*') ? 'bg-[#6e0a13]/10 text-[#ed7e0f] font-semibold' : 'text-slate-500 hover:bg-[#6e0a13]/5 hover:text-[#6e0a13]' }}">
-                    <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                    <span class="text-[10px] leading-tight">Commandes</span>
-                    @if (request()->routeIs('seller.orders.*'))
-                        <span class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#ed7e0f] rounded-r-full"></span>
-                    @endif
+                <a href="{{ route('seller.orders.index') }}" class="group relative flex w-full flex-col items-center rounded-xl py-2.5 transition {{ $isOrd ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-slate-400 hover:bg-orange-50/70 hover:text-[#ed7e0f]' }}">
+                    <svg class="mb-1 h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>
+                    <span class="text-[10px] font-medium tracking-wide">Commandes</span>
+                    @if($isOrd)<span class="absolute -left-1.5 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[#ed7e0f]"></span>@endif
                 </a>
 
-                <a href="{{ route('seller.shop.editor') }}" class="relative group flex flex-col items-center w-full py-2.5 rounded-xl transition {{ request()->routeIs('seller.shop.*') ? 'bg-[#6e0a13]/10 text-[#ed7e0f] font-semibold' : 'text-slate-500 hover:bg-[#6e0a13]/5 hover:text-[#6e0a13]' }}">
-                    <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
-                    <span class="text-[10px] leading-tight">Éditeur</span>
-                    @if (request()->routeIs('seller.shop.*'))
-                        <span class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#ed7e0f] rounded-r-full"></span>
-                    @endif
-                </a>
-
-                <a href="{{ route('seller.pro') }}" class="relative group flex flex-col items-center w-full py-2.5 rounded-xl transition {{ request()->routeIs('seller.pro*') || request()->routeIs('seller.recharge') ? 'bg-[#6e0a13]/10 text-[#ed7e0f] font-semibold' : 'text-slate-500 hover:bg-[#6e0a13]/5 hover:text-[#6e0a13]' }}">
-                    <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                    <span class="text-[10px] leading-tight">Boost</span>
-                    @if (request()->routeIs('seller.pro*') || request()->routeIs('seller.recharge'))
-                        <span class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#ed7e0f] rounded-r-full"></span>
-                    @endif
-                </a>
-
-                <a href="{{ route('seller.reviews') }}" class="relative group flex flex-col items-center w-full py-2.5 rounded-xl transition {{ request()->routeIs('seller.reviews') ? 'bg-[#6e0a13]/10 text-[#ed7e0f] font-semibold' : 'text-slate-500 hover:bg-[#6e0a13]/5 hover:text-[#6e0a13]' }}">
-                    <svg class="w-5 h-5 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/></svg>
-                    <span class="text-[10px] leading-tight">Avis</span>
-                    @if (request()->routeIs('seller.reviews'))
-                        <span class="absolute left-0 top-1/2 -translate-y-1/2 w-1 h-6 bg-[#ed7e0f] rounded-r-full"></span>
-                    @endif
+                <a href="{{ route('seller.account') }}" class="group relative flex w-full flex-col items-center rounded-xl py-2.5 transition {{ $isAcc ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-slate-400 hover:bg-orange-50/70 hover:text-[#ed7e0f]' }}">
+                    <svg class="mb-1 h-[22px] w-[22px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+                    <span class="text-[10px] font-medium tracking-wide">Profil</span>
+                    @if($isAcc)<span class="absolute -left-1.5 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-[#ed7e0f]"></span>@endif
                 </a>
             </nav>
 
-            <div class="flex flex-col items-center gap-3 mt-4">
-                <a href="{{ route('seller.account') }}" title="Mon compte" class="w-10 h-10 rounded-full bg-[#ed7e0f]/10 flex items-center justify-center text-[#ed7e0f] border border-[#ed7e0f]/20 hover:border-[#ed7e0f] overflow-hidden transition">
-                    @if ($shopLogo)
-                        <img src="{{ $shopLogo }}" alt="{{ $shopName }}" class="w-full h-full object-cover">
-                    @else
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                    @endif
+            <div class="mb-2 flex flex-col items-center gap-4">
+                <a href="{{ route('seller.account') }}" class="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-slate-50 text-slate-400 transition hover:border-[#ed7e0f] hover:text-[#ed7e0f]" aria-label="Profil">
+                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
                 </a>
             </div>
         </aside>
 
-        {{-- Mobile drawer --}}
+        {{-- Drawer Mobile --}}
         <div x-show="drawerOpen" x-cloak class="fixed inset-0 z-50 md:hidden">
-            <div @click="drawerOpen = false" class="absolute inset-0 bg-slate-900/50"></div>
-            <div class="relative w-72 max-w-[85vw] h-full bg-white shadow-xl flex flex-col">
-                <div class="flex items-center justify-between px-4 h-16 border-b border-slate-200">
-                    <x-brand.logo />
-                    <button type="button" @click="drawerOpen = false" class="p-2 rounded-lg hover:bg-slate-100" aria-label="Fermer">
-                        <svg class="w-5 h-5 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            <div @click="drawerOpen = false" class="absolute inset-0 bg-black/50"></div>
+            <div class="relative flex h-full w-72 max-w-[85vw] flex-col bg-white shadow-xl">
+                <div class="flex h-16 items-center justify-between border-b border-gray-100 px-4">
+                    <div class="flex items-center gap-2">
+                        <img src="{{ asset('images/favicon.png') }}" alt="Akevas" class="h-9 w-9 object-contain">
+                        <span class="font-semibold text-[#ed7e0f]">Espace Vendeur</span>
+                    </div>
+                    <button type="button" @click="drawerOpen = false" class="rounded-lg p-2 text-gray-500 hover:bg-gray-100" aria-label="Fermer">
+                        <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
                     </button>
                 </div>
-                <nav class="flex-1 overflow-y-auto p-3 space-y-1 text-sm">
-                    <a href="{{ route('seller.dashboard') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.dashboard') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Tableau de bord</a>
-                    <a href="{{ route('seller.products.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.products.index') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Mes produits</a>
-                    <a href="{{ route('seller.products.create') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50">Ajouter un produit</a>
-                    <a href="{{ route('seller.orders.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.orders.*') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Commandes</a>
-                    <a href="{{ route('seller.recharge') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.recharge') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Recharger des coins</a>
-                    <a href="{{ route('seller.pro') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.pro') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Booster ma boutique</a>
-                    <a href="{{ route('seller.shop.editor') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.shop.editor') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Modifier la boutique</a>
-                    <a href="{{ route('seller.docs.edit') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.docs.*') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Documents KYC</a>
-                    <a href="{{ route('seller.reviews') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.reviews') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Avis clients</a>
-                    <a href="{{ route('seller.notifications') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.notifications*') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Notifications</a>
-                    <a href="{{ route('seller.catalogue') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.catalogue') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Catalogue PDF</a>
-                    <a href="{{ route('seller.account') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-xl {{ request()->routeIs('seller.account') ? 'bg-orange-50 text-[#ed7e0f] font-semibold' : 'text-slate-700 hover:bg-slate-50' }}">Mon compte</a>
+
+                <nav class="flex-1 space-y-1 overflow-y-auto p-3 text-sm">
+                    <a href="{{ route('seller.dashboard') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.dashboard') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-solid fa-house w-4 text-center"></i> Tableau de bord</a>
+                    <a href="{{ route('seller.products.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.products.index') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-solid fa-bag-shopping w-4 text-center"></i> Mes produits</a>
+                    @if ($isAccountValidated)
+                        <a href="{{ route('seller.products.create') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-gray-700 hover:bg-gray-50"><i class="fa-solid fa-plus w-4 text-center"></i> Ajouter un produit</a>
+                    @endif
+                    <a href="{{ route('seller.orders.index') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.orders.*') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-solid fa-cart-shopping w-4 text-center"></i> Commandes</a>
+                    <a href="{{ route('seller.recharge') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.recharge') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-solid fa-coins w-4 text-center"></i> Recharger des coins</a>
+                    <a href="{{ route('seller.pro') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.pro') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-solid fa-bolt w-4 text-center"></i> Booster ma boutique</a>
+                    <a href="{{ route('seller.shop.editor') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.shop.editor') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-solid fa-pen-to-square w-4 text-center"></i> Modifier la boutique</a>
+                    <a href="{{ route('seller.docs.edit') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.docs.*') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-regular fa-id-card w-4 text-center"></i> Documents KYC</a>
+                    <a href="{{ route('seller.reviews') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.reviews') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-regular fa-star w-4 text-center"></i> Avis clients</a>
+                    <a href="{{ route('seller.notifications') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.notifications*') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-regular fa-bell w-4 text-center"></i> Notifications</a>
+                    <a href="{{ route('seller.catalogue') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.catalogue') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-regular fa-file-pdf w-4 text-center"></i> Catalogue PDF</a>
+                    <a href="{{ route('seller.account') }}" class="flex items-center gap-3 rounded-xl px-3 py-2.5 {{ request()->routeIs('seller.account') ? 'bg-orange-50 font-semibold text-[#ed7e0f]' : 'text-gray-700 hover:bg-gray-50' }}"><i class="fa-regular fa-user w-4 text-center"></i> Mon compte</a>
                 </nav>
-                <div class="p-3 border-t border-slate-200">
+
+                <div class="border-t border-gray-100 p-3">
                     <form method="POST" action="{{ route('seller.logout') }}">
                         @csrf
-                        <button type="submit" class="w-full rounded-xl border border-slate-300 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
-                            Déconnexion
+                        <button type="submit" class="w-full rounded-xl border border-gray-200 py-2 text-sm font-medium text-red-600 hover:bg-red-50">
+                            <i class="fa-solid fa-right-from-bracket mr-2"></i>Déconnexion
                         </button>
                     </form>
                 </div>
             </div>
         </div>
 
-        {{-- Main content column --}}
-        <div class="flex-1 flex flex-col md:pl-[88px] min-w-0">
-            <header class="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur border-b border-slate-200/80 px-4 sm:px-6 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0">
-                    <button type="button" @click="drawerOpen = true" class="md:hidden p-2 -ml-2 rounded-lg text-slate-700 hover:bg-slate-100" aria-label="Menu">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        {{-- Header Sticky (fidèle à dashboard/seller/layouts/header.tsx) --}}
+        <header class="sticky top-0 z-40 border-b border-gray-100 bg-white/95 shadow-xs backdrop-blur-sm md:pl-[84px]">
+            <div class="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+                {{-- Left: Logo & mobile menu --}}
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button
+                        type="button"
+                        @click="drawerOpen = true"
+                        class="-ml-1 rounded-lg p-2 text-gray-600 transition hover:bg-gray-100 hover:text-gray-900 md:hidden"
+                        aria-label="Ouvrir le menu"
+                    >
+                        <i class="fa-solid fa-bars text-lg" aria-hidden="true"></i>
                     </button>
-                    <h1 class="text-sm sm:text-base font-semibold text-slate-800 truncate">@yield('page_title', 'Espace Vendeur')</h1>
+
+                    <a href="{{ route('seller.dashboard') }}" class="group flex items-center gap-2">
+                        <img src="{{ asset('images/favicon.png') }}" alt="Espace Vendeur" class="h-10 w-10 object-contain sm:h-11 sm:w-11">
+                        <span class="hidden bg-gradient-to-r from-[#ed7e0f] to-[#f19b45] bg-clip-text text-lg font-semibold text-transparent sm:inline sm:text-xl">
+                            Espace Vendeur
+                        </span>
+                    </a>
                 </div>
 
-                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
-                    <a href="{{ route('seller.recharge') }}" class="inline-flex items-center gap-1.5 rounded-full bg-orange-50 border border-orange-200 px-3 py-1.5 text-xs font-semibold text-[#ed7e0f] hover:bg-orange-100 transition">
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-width="2"/><path stroke-linecap="round" stroke-width="2" d="M12 8v8m-2-5.5c0-.8.9-1.5 2-1.5s2 .7 2 1.5-.9 1.5-2 1.5-2 .7-2 1.5.9 1.5 2 1.5 2-.7 2-1.5"/></svg>
-                        <span>{{ number_format($sellerCoins, 0, ',', ' ') }} coins</span>
-                    </a>
-
-                    <a href="{{ route('seller.notifications') }}" class="p-2 rounded-full text-slate-600 hover:bg-slate-100 transition" title="Notifications" aria-label="Notifications">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-                    </a>
-
-                    <a href="{{ route('seller.account') }}" class="hidden sm:inline-flex items-center gap-2 text-xs font-medium text-slate-700 hover:text-[#ed7e0f] max-w-[160px]">
-                        <span class="truncate">{{ $shopName }}</span>
-                    </a>
-
-                    <form method="POST" action="{{ route('seller.logout') }}" class="hidden sm:block">
-                        @csrf
-                        <button type="submit" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
-                            Déconnexion
-                        </button>
+                {{-- Center: Search bar desktop --}}
+                <div class="hidden flex-1 justify-center px-4 sm:flex">
+                    <form method="GET" action="{{ route('seller.products.index') }}" class="relative w-full max-w-md">
+                        <input
+                            type="search"
+                            name="q"
+                            value="{{ request()->query('q', '') }}"
+                            placeholder="Rechercher..."
+                            class="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]"
+                        >
+                        <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-gray-400" aria-hidden="true"></i>
                     </form>
                 </div>
-            </header>
 
-            <main class="flex-1 p-4 sm:p-6 pb-24 md:pb-8 max-w-7xl w-full mx-auto">
-                @if (session('success'))
-                    <div class="mb-5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 flex items-center justify-between gap-3">
-                        <span>{{ session('success') }}</span>
+                {{-- Right: Actions --}}
+                <div class="flex items-center gap-2 sm:gap-3">
+                    <button
+                        type="button"
+                        @click="searchOpen = true"
+                        class="rounded-full p-2 text-gray-500 transition hover:text-[#ed7e0f] sm:hidden"
+                        aria-label="Rechercher"
+                    >
+                        <i class="fa-solid fa-magnifying-glass text-base" aria-hidden="true"></i>
+                    </button>
+
+                    {{-- Notifications --}}
+                    <a
+                        href="{{ route('seller.notifications') }}"
+                        class="relative rounded-full bg-gray-50 p-2 text-gray-500 transition hover:bg-gray-100 hover:text-gray-700"
+                        title="Notifications"
+                        aria-label="Notifications"
+                    >
+                        <i class="fa-regular fa-bell text-lg" aria-hidden="true"></i>
+                        @if($unreadCount > 0)
+                            <span class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-[#ed7e0f]"></span>
+                        @endif
+                    </a>
+
+                    {{-- Coins pill --}}
+                    <a
+                        href="{{ route('seller.recharge') }}"
+                        class="inline-flex items-center gap-1.5 rounded-full border border-[#ed7e0f]/20 bg-[#fff7f0] px-2.5 py-1 text-xs font-semibold text-[#ed7e0f] transition hover:bg-orange-100/70 sm:px-3 sm:text-sm"
+                    >
+                        <i class="fa-solid fa-coins text-xs" aria-hidden="true"></i>
+                        <span>{{ $sellerCoins }}</span>
+                    </a>
+
+                    {{-- Avatar + Shop name + Dropdown --}}
+                    <div class="relative" x-data="{ menuOpen: false }" @click.outside="menuOpen = false">
+                        <button
+                            type="button"
+                            @click="menuOpen = !menuOpen"
+                            class="group flex cursor-pointer items-center gap-2"
+                            aria-label="Menu compte vendeur"
+                        >
+                            <x-user.avatar :user="$avatarUser" size="sm" bg="bg-gradient-to-br from-[#ed7e0f] to-[#f19b45]" class="border-2 border-gray-200 transition group-hover:border-[#ed7e0f]" />
+                            <span class="hidden max-w-[130px] truncate text-sm font-medium text-gray-900 transition group-hover:text-[#ed7e0f] sm:block">
+                                {{ $shopName }}
+                            </span>
+                        </button>
+
+                        <div
+                            x-show="menuOpen"
+                            x-cloak
+                            class="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-gray-200 bg-white py-2 shadow-xl"
+                        >
+                            <div class="border-b border-gray-100 px-4 py-2.5">
+                                <p class="truncate text-sm font-semibold text-gray-900">{{ $shopName }}</p>
+                                @if($shopEmail !== '')
+                                    <p class="truncate text-xs text-gray-500">{{ $shopEmail }}</p>
+                                @endif
+                            </div>
+
+                            <div class="space-y-0.5 px-2 py-1.5 text-sm text-gray-700">
+                                @if($shopId)
+                                    <a href="http://{{ $clientDomain }}/shop/{{ $shopId }}" target="_blank" rel="noopener" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gray-50">
+                                        <i class="fa-solid fa-store w-4 text-center text-gray-400"></i> Voir ma boutique
+                                    </a>
+                                @endif
+                                <a href="{{ route('seller.dashboard') }}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gray-50">
+                                    <i class="fa-solid fa-gauge-high w-4 text-center text-gray-400"></i> Tableau de bord
+                                </a>
+                                <a href="{{ route('seller.shop.editor') }}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gray-50">
+                                    <i class="fa-solid fa-pen-to-square w-4 text-center text-gray-400"></i> Éditer la boutique
+                                </a>
+                                <a href="{{ route('seller.docs.edit') }}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gray-50">
+                                    <i class="fa-regular fa-id-card w-4 text-center text-gray-400"></i> Documents KYC
+                                </a>
+                                <a href="{{ route('seller.reviews') }}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gray-50">
+                                    <i class="fa-regular fa-star w-4 text-center text-gray-400"></i> Avis clients
+                                </a>
+                                <a href="{{ route('seller.catalogue') }}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gray-50">
+                                    <i class="fa-regular fa-file-pdf w-4 text-center text-gray-400"></i> Catalogue PDF
+                                </a>
+                                <a href="{{ route('seller.account') }}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 hover:bg-gray-50">
+                                    <i class="fa-regular fa-user w-4 text-center text-gray-400"></i> Mon compte
+                                </a>
+                            </div>
+
+                            <form method="POST" action="{{ route('seller.logout') }}" class="border-t border-gray-100 px-2 pt-1.5">
+                                @csrf
+                                <button type="submit" class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm font-medium text-red-600 hover:bg-red-50">
+                                    <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> Déconnexion
+                                </button>
+                            </form>
+                        </div>
                     </div>
-                @endif
+                </div>
+            </div>
+        </header>
 
-                @if ($errors->any())
-                    <div class="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800 space-y-1">
-                        @foreach ($errors->all() as $error)
-                            <p>{{ $error }}</p>
-                        @endforeach
-                    </div>
-                @endif
-
-                @yield('content')
-            </main>
+        {{-- Mobile search overlay --}}
+        <div x-show="searchOpen" x-cloak class="fixed inset-0 z-50 bg-white/95 md:hidden">
+            <div class="flex items-center gap-2 border-b border-gray-100 px-4 py-3">
+                <button type="button" @click="searchOpen = false" class="rounded-full p-2 text-gray-500 hover:text-[#ed7e0f]" aria-label="Fermer">
+                    <i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i>
+                </button>
+                <form method="GET" action="{{ route('seller.products.index') }}" class="relative flex-1">
+                    <input
+                        type="search"
+                        name="q"
+                        placeholder="Rechercher un produit..."
+                        class="w-full rounded-lg border border-gray-200 bg-gray-50 py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#ed7e0f]"
+                    >
+                    <i class="fa-solid fa-magnifying-glass pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-xs text-gray-400" aria-hidden="true"></i>
+                </form>
+            </div>
         </div>
 
-        {{-- Mobile 5-tab bottom navigation --}}
-        <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-slate-200 grid grid-cols-5 h-16">
-            @foreach ($navItems as $item)
-                @php $active = request()->routeIs($item['match']); @endphp
-                <a href="{{ route($item['route']) }}" class="relative flex flex-col items-center justify-center text-[11px] font-medium {{ $active ? 'text-[#ed7e0f]' : 'text-slate-500' }}">
-                    @if ($active)
-                        <span class="absolute top-0 inset-x-3 h-0.5 bg-[#ed7e0f] rounded-b-full"></span>
-                    @endif
-                    @switch($item['icon'])
-                        @case('home')
-                            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
-                            @break
-                        @case('bag')
-                            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"/></svg>
-                            @break
-                        @case('cart')
-                            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-                            @break
-                        @case('zap')
-                            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
-                            @break
-                        @default
-                            <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
-                    @endswitch
-                    <span>{{ $item['label'] }}</span>
+        {{-- Main content --}}
+        <main class="mx-auto max-w-7xl px-4 py-8 pb-24 md:pl-[108px] md:pr-6 md:pb-10">
+            @if (session('success'))
+                <div class="mb-6 flex items-center justify-between rounded-lg border border-green-200 bg-green-50 p-4 text-sm font-medium text-green-700" x-data="{ show: true }" x-show="show">
+                    <span class="flex items-center gap-2">
+                        <i class="fa-regular fa-circle-check text-base" aria-hidden="true"></i>
+                        {{ session('success') }}
+                    </span>
+                    <button type="button" @click="show = false" class="text-green-600 hover:text-green-800">
+                        <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                    </button>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="mb-6 space-y-1 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                    @foreach ($errors->all() as $error)
+                        <p>{{ $error }}</p>
+                    @endforeach
+                </div>
+            @endif
+
+            @yield('content')
+        </main>
+
+        {{-- Mobile 5-tab bottom navigation (icônes fines en contour) --}}
+        <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(15,23,42,0.05)] backdrop-blur-md md:hidden" aria-label="Navigation mobile">
+            @php
+                $isHomeM = request()->routeIs('seller.dashboard');
+                $isShopM = request()->routeIs('seller.shop.*');
+                $isProdM = request()->routeIs('seller.products.*');
+                $isOrdM = request()->routeIs('seller.orders.*');
+                $isAccM = request()->routeIs('seller.account');
+            @endphp
+            <div class="grid h-[68px] grid-cols-5">
+                <a href="{{ route('seller.dashboard') }}" class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isHomeM ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isHomeM)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isHomeM ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isHomeM ? 'font-semibold' : 'font-medium' }}">Accueil</span>
                 </a>
-            @endforeach
+
+                <a href="{{ route('seller.shop.editor') }}" class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isShopM ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isShopM)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isShopM ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isShopM ? 'font-semibold' : 'font-medium' }}">Boutique</span>
+                </a>
+
+                <a href="{{ route('seller.products.index') }}" class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isProdM ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isProdM)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isProdM ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isProdM ? 'font-semibold' : 'font-medium' }}">Produits</span>
+                </a>
+
+                <a href="{{ route('seller.orders.index') }}" class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isOrdM ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isOrdM)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isOrdM ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isOrdM ? 'font-semibold' : 'font-medium' }}">Commandes</span>
+                </a>
+
+                <a href="{{ route('seller.account') }}" class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isAccM ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isAccM)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isAccM ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isAccM ? 'font-semibold' : 'font-medium' }}">Profil</span>
+                </a>
+            </div>
         </nav>
     </div>
 @endsection

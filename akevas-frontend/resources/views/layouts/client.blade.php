@@ -532,8 +532,8 @@
             </div>
         </footer>
 
-        {{-- Navigation mobile fixe en bas (5 onglets) --}}
-        <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white md:hidden">
+        {{-- Navigation mobile fixe en bas (5 onglets — icônes fines en contour) --}}
+        <nav class="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_20px_rgba(15,23,42,0.05)] backdrop-blur-md md:hidden" aria-label="Navigation mobile">
             @php
                 $isHomeNav = request()->routeIs('client.home') || request()->routeIs('client.gender.home');
                 $isShopsNav = request()->routeIs('client.shops.*');
@@ -541,45 +541,45 @@
                 $isCartNav = request()->routeIs('client.cart') || request()->routeIs('client.checkout');
                 $isAccountNav = request()->routeIs('client.account') || request()->routeIs('client.orders*') || request()->routeIs('client.profile') || request()->routeIs('client.login');
             @endphp
-            <div class="grid grid-cols-5 text-center text-[11px] font-medium text-slate-500">
-                <a href="{{ route('client.home') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isHomeNav ? 'text-[#ed7e0f]' : '' }}">
-                    @if($isHomeNav)
-                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
-                    @endif
-                    <i class="fa-solid fa-house text-[18px]" aria-hidden="true"></i>
-                    <span>Accueil</span>
+            <div class="grid h-[68px] grid-cols-5">
+                <a href="{{ route('client.home') }}" wire:navigate class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isHomeNav ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isHomeNav)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isHomeNav ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isHomeNav ? 'font-semibold' : 'font-medium' }}">Accueil</span>
                 </a>
-                <a href="{{ route('client.shops.index') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isShopsNav ? 'text-[#ed7e0f]' : '' }}">
-                    @if($isShopsNav)
-                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
-                    @endif
-                    <i class="fa-solid fa-store text-[18px]" aria-hidden="true"></i>
-                    <span>Boutiques</span>
+                <a href="{{ route('client.shops.index') }}" wire:navigate class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isShopsNav ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isShopsNav)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isShopsNav ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 21v-7.5a.75.75 0 0 1 .75-.75h3a.75.75 0 0 1 .75.75V21m-4.5 0H2.36m11.14 0H18m0 0h3.64m-1.39 0V9.349M3.75 21V9.349m0 0a3.001 3.001 0 0 0 3.75-.615A2.993 2.993 0 0 0 9.75 9.75c.896 0 1.7-.393 2.25-1.016a2.993 2.993 0 0 0 2.25 1.016c.896 0 1.7-.393 2.25-1.015a3.001 3.001 0 0 0 3.75.614"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isShopsNav ? 'font-semibold' : 'font-medium' }}">Boutiques</span>
                 </a>
-                <a href="{{ route('client.products.index') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isProductsNav ? 'text-[#ed7e0f]' : '' }}">
-                    @if($isProductsNav)
-                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
-                    @endif
-                    <i class="fa-solid fa-bag-shopping text-[18px]" aria-hidden="true"></i>
-                    <span>Produits</span>
+                <a href="{{ route('client.products.index') }}" wire:navigate class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isProductsNav ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isProductsNav)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isProductsNav ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isProductsNav ? 'font-semibold' : 'font-medium' }}">Produits</span>
                 </a>
-                <a href="{{ route('client.cart') }}" wire:navigate class="relative flex flex-col items-center gap-1 py-2 {{ $isCartNav ? 'text-[#ed7e0f]' : '' }}">
-                    @if($isCartNav)
-                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
-                    @endif
-                    <i class="fa-solid fa-cart-shopping text-[18px]" aria-hidden="true"></i>
-                    <span>Panier</span>
+                <a href="{{ route('client.cart') }}" wire:navigate class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isCartNav ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isCartNav)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isCartNav ? 'bg-[#ed7e0f]/10' : '' }}">
+                        <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z"/></svg>
+                    </span>
+                    <span class="text-[10px] {{ $isCartNav ? 'font-semibold' : 'font-medium' }}">Panier</span>
                 </a>
-                <a href="{{ $portalAuthenticated ? route('client.account') : route('client.login') }}" class="relative flex flex-col items-center gap-1 py-2 {{ $isAccountNav ? 'text-[#ed7e0f]' : '' }}">
-                    @if($isAccountNav)
-                        <span class="absolute top-0 h-0.5 w-10 rounded-full bg-[#ed7e0f]"></span>
-                    @endif
-                    @if($portalAuthenticated)
-                        <x-user.avatar :user="$portalUser" size="xs" class="!h-5 !w-5 !text-[9px]" />
-                    @else
-                        <i class="fa-solid fa-user text-[18px]" aria-hidden="true"></i>
-                    @endif
-                    <span>Compte</span>
+                <a href="{{ $portalAuthenticated ? route('client.account') : route('client.login') }}" class="relative flex flex-col items-center justify-center gap-0.5 transition {{ $isAccountNav ? 'text-[#ed7e0f]' : 'text-slate-400 hover:text-slate-600' }}">
+                    @if($isAccountNav)<span class="absolute top-0 h-[2.5px] w-8 rounded-b-full bg-[#ed7e0f]"></span>@endif
+                    <span class="flex items-center justify-center rounded-full px-3 py-1 transition {{ $isAccountNav ? 'bg-[#ed7e0f]/10' : '' }}">
+                        @if($portalAuthenticated)
+                            <x-user.avatar :user="$portalUser" size="xs" class="!h-5 !w-5 !text-[9px]" />
+                        @else
+                            <svg class="h-[20px] w-[20px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z"/></svg>
+                        @endif
+                    </span>
+                    <span class="text-[10px] {{ $isAccountNav ? 'font-semibold' : 'font-medium' }}">Compte</span>
                 </a>
             </div>
         </nav>

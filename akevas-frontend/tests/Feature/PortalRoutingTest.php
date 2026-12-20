@@ -86,7 +86,7 @@ class PortalRoutingTest extends TestCase
         // Accès autorisé au dashboard vendeur
         $this->get('http://seller.akevas.test/seller/dashboard')
             ->assertOk()
-            ->assertSee('Boutique approuvée')
+            ->assertSee('Statistiques de votre boutique')
             ->assertSee('Boutique Test');
 
         // Isolation stricte : la session vendeur ne donne PAS accès à admin.akevas.test

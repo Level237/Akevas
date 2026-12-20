@@ -1,3 +1,5 @@
+import './seller-product-form';
+
 /**
  * Compression d'images côté client via Canvas HTML5 (zéro dépendance)
  * afin d'éviter PostTooLargeException lors de l'envoi de photos haute résolution.
