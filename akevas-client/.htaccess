@@ -2,14 +2,7 @@
     RewriteEngine On
     RewriteBase /
 
-    # 1. --- SEO BRIDGE : REDIRECTION DES BOTS VERS LARAVEL ---
-    # On détecte les robots (Facebook, WhatsApp, Google, etc.)
-    RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|WhatsApp|Twitterbot|googlebot|bingbot|linkedinbot) [NC]
-    # On les redirige vers ton API Laravel (remplace par ton URL d'API réelle)
-    # On passe l'URL actuelle en paramètre pour que Laravel sache quel produit analyser
-    RewriteRule ^(.*)$ https://api.akevas.com/render-seo?url=%{REQUEST_URI} [L,R=301]
-
-    # 2. --- ROUTAGE REACT : ÉVITER LES ERREURS 404 ---
+    # 1. --- ROUTAGE REACT : ÉVITER LES ERREURS 404 ---
     # Si le fichier demandé n'existe pas, on renvoie vers index.html
     RewriteRule ^index\.html$ - [L]
     RewriteCond %{REQUEST_FILENAME} !-f

@@ -6,6 +6,13 @@
 
 @section('content')
     @php
+        $productDeepLinkUrl = (string) ($product['product_url'] ?? request()->route('productUrl') ?? '');
+    @endphp
+    @if ($productDeepLinkUrl !== '')
+        <x-client.open-in-app-banner :path="'produit/' . $productDeepLinkUrl" label="Voir ce produit dans l'app Akevas" />
+    @endif
+
+    @php
         $productCategories = is_array($product['product_categories'] ?? null) ? $product['product_categories'] : [];
         $firstCategory = $productCategories[0] ?? null;
         $reviews = is_array($product['reviews'] ?? null) ? $product['reviews'] : [];

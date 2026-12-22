@@ -6,6 +6,13 @@
 
 @section('content')
     @php
+        $shopDeepLinkId = (string) ($shop['shop_id'] ?? $shop['id'] ?? request()->route('id') ?? '');
+    @endphp
+    @if ($shopDeepLinkId !== '')
+        <x-client.open-in-app-banner :path="'shop/' . $shopDeepLinkId" label="Ouvrir cette boutique dans l'app Akevas" />
+    @endif
+
+    @php
         $shopName = $shop['shop_key'] ?? $shop['shop_name'] ?? 'Boutique';
         $isPendingActivation = array_key_exists('isSeller', $shop) && (int) $shop['isSeller'] === 0;
         $shopProfile = \App\Core\Support\ProductNormalizer::validImageUrl($shop['shop_profile'] ?? null) ?? asset('images/favicon.png');

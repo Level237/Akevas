@@ -10,12 +10,18 @@ use App\Modules\Client\Http\Controllers\HomeController;
 use App\Modules\Client\Http\Controllers\PageController;
 use App\Modules\Client\Http\Controllers\ProductController;
 use App\Modules\Client\Http\Controllers\ShopController;
+use App\Modules\Client\Http\Controllers\WellKnownController;
 use Illuminate\Support\Facades\Route;
 
 Route::domain(config('akevas.domains.client'))
     ->middleware(['portal.context:client'])
     ->name('client.')
     ->group(function (): void {
+        // Deep Linking Mobile (Android App Links & iOS Universal Links)
+        Route::get('/.well-known/assetlinks.json', [WellKnownController::class, 'assetLinks'])->name('well-known.assetlinks');
+        Route::get('/.well-known/apple-app-site-association', [WellKnownController::class, 'appleAppSiteAssociation'])->name('well-known.aasa');
+        Route::get('/apple-app-site-association', [WellKnownController::class, 'appleAppSiteAssociation'])->name('well-known.aasa.root');
+
         // Vitrine publique (SEO natif)
         Route::get('/', [HomeController::class, 'index'])->name('home');
         Route::get('/products', [CatalogController::class, 'products'])->name('products.index');

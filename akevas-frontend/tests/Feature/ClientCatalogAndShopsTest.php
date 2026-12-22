@@ -405,4 +405,47 @@ class ClientCatalogAndShopsTest extends TestCase
             ->assertOk()
             ->assertSee('Conditions d\'utilisation', false);
     }
+
+    public function test_mobile_deep_link_well_known_endpoints_and_shop_app_banner(): void
+    {
+        config()->set('akevas.mobile.android_package', 'com.level.akevas');
+        config()->set('akevas.mobile.android_sha256_fingerprints', ['AA:BB:CC:11:22:33']);
+        config()->set('akevas.mobile.ios_team_id', 'TEAM123456');
+        config()->set('akevas.mobile.ios_bundle_id', 'com.level.akevas');
+
+        $this->get('http://akevas.test/.well-known/assetlinks.json')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertJsonPath('0.target.namespace', 'android_app')
+            ->assertJsonPath('0.target.package_name', 'com.level.akevas')
+            ->assertJsonPath('0.target.sha256_cert_fingerprints.0', 'AA:BB:CC:11:22:33');
+
+        $this->get('http://akevas.test/.well-known/apple-app-site-association')
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/json')
+            ->assertJsonPath('applinks.details.0.appID', 'TEAM123456.com.level.akevas')
+            ->assertJsonPath('applinks.details.0.paths.0', '/shop/*')
+            ->assertJsonPath('applinks.details.0.paths.1', '/produit/*');
+
+        Http::fake([
+            '*/all/genders' => Http::response(['data' => []]),
+            '*/categories/with-parent-id-null' => Http::response(['data' => []]),
+            '*/shop/962ecc77-66ef-452e-91ee-7c76c9fed345' => Http::response([
+                'data' => [
+                    'shop' => [
+                        'shop_id' => '962ecc77-66ef-452e-91ee-7c76c9fed345',
+                        'shop_name' => 'Akevas Luxury',
+                        'shop_key' => 'akev-12345',
+                        'products' => [],
+                    ],
+                ],
+            ]),
+            '*/list/reviews/shop/*' => Http::response(['data' => []]),
+        ]);
+
+        $this->get('http://akevas.test/shop/962ecc77-66ef-452e-91ee-7c76c9fed345')
+            ->assertOk()
+            ->assertSee('akevas://shop/962ecc77-66ef-452e-91ee-7c76c9fed345', false)
+            ->assertSee('Akevas Mobile');
+    }
 }
