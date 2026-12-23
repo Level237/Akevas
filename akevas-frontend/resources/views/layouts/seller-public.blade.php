@@ -1,40 +1,35 @@
 @extends('layouts.base')
 
-@section('body_class', 'min-h-screen bg-[#F8F9FC] text-slate-900 antialiased')
+@section('body_class', 'min-h-screen bg-white text-slate-900 antialiased')
 
 @section('layout')
     @php
-        $clientBaseUrl = 'http://' . config('akevas.domains.client');
+        $clientBaseUrl = request()->getScheme() . '://' . config('akevas.domains.client');
         $isSellerAuth = !empty($portalAuthenticated) && !empty($portalUser);
         $sellerName = trim((string) ($portalUser['shop']['shop_name'] ?? $portalUser['firstName'] ?? $portalUser['userName'] ?? $portalUser['name'] ?? 'Vendeur'));
         $sellerEmail = trim((string) ($portalUser['email'] ?? ''));
     @endphp
 
-    {{-- 1. TopBar bordeaux (fidèle à topBar.tsx — masquée si connecté) --}}
-    @if(!$isSellerAuth)
-        <div class="bg-[#6E0A13] py-2.5 sm:py-3">
-            <div class="flex flex-wrap items-center justify-center gap-3 px-4">
-                <h2 class="text-xs font-bold uppercase tracking-wide text-white sm:text-base">
-                    DEVENEZ VENDEUR SUR AKEVAS
-                </h2>
-                <a
-                    href="{{ route('seller.guide') }}"
-                    class="inline-flex items-center justify-center rounded-md bg-[#ed7e0f] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#ed7e0f]/90 sm:text-sm"
-                >
-                    Créer votre boutique
-                </a>
-            </div>
-        </div>
-    @endif
-
-    {{-- 2. Header principal (fidèle à header.tsx + menuNavigation.tsx + dropdown-account.tsx) --}}
-    <header class="sticky top-0 z-40 w-full border-b border-slate-100 bg-white" x-data="{ mobileOpen: false }">
+    {{-- Header épuré sur fond blanc (fidèle à la maquette) --}}
+    <header
+        x-data="{
+            mobileOpen: false,
+            scrolled: false,
+            init() {
+                const onScroll = () => { this.scrolled = window.scrollY > 12; };
+                onScroll();
+                window.addEventListener('scroll', onScroll, { passive: true });
+            }
+        }"
+        class="sticky top-0 z-40 w-full bg-white/95 backdrop-blur-md transition-all duration-200"
+        :class="scrolled ? 'border-b border-slate-100 shadow-xs' : 'border-b border-transparent'"
+    >
         {{-- Mobile (< md) --}}
         <div class="relative flex h-16 items-center justify-between px-4 md:hidden">
             <button
                 type="button"
                 @click="mobileOpen = true"
-                class="-ml-2 rounded-lg p-2 text-slate-800 hover:bg-slate-100"
+                class="-ml-2 cursor-pointer rounded-full p-2 text-slate-800 transition hover:bg-slate-100"
                 aria-label="Ouvrir le menu"
             >
                 <i class="fa-solid fa-bars text-lg" aria-hidden="true"></i>
@@ -46,11 +41,11 @@
 
             <a
                 href="{{ $isSellerAuth ? route('seller.dashboard') : route('seller.login') }}"
-                class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-gray-200 bg-gradient-to-br from-[#ed7e0f] to-[#f19b45] text-white transition hover:border-[#ed7e0f]"
+                class="flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-700 transition hover:bg-slate-200"
                 aria-label="{{ $isSellerAuth ? 'Mon espace vendeur' : 'Se connecter' }}"
             >
                 @if($isSellerAuth)
-                    <x-user.avatar :user="$portalUser" size="sm" bg="bg-transparent" />
+                    <x-user.avatar :user="$portalUser" size="sm" bg="bg-[#ed7e0f]" />
                 @else
                     <i class="fa-regular fa-user text-sm" aria-hidden="true"></i>
                 @endif
@@ -58,50 +53,67 @@
         </div>
 
         {{-- Desktop (>= md) --}}
-        <div class="mx-auto hidden max-w-[1440px] items-center justify-between gap-4 px-8 py-3 md:flex lg:px-16">
-            {{-- Logo Akevas --}}
+        <div class="mx-auto hidden h-[68px] w-full max-w-7xl items-center justify-between gap-4 px-6 sm:px-8 md:flex lg:px-12">
+            {{-- Logo Akevas sans fond --}}
             <a href="{{ route('seller.home') }}" class="shrink-0" aria-label="Akevas Vendeur">
-                <x-brand.logo size="lg" />
+                <x-brand.logo size="md" />
             </a>
 
-            {{-- Menu Navigation centré (5 liens exacts de menuNavigation.tsx) --}}
+            {{-- Navigation centrée avec pilule douce sur l'élément actif --}}
             <nav class="flex flex-1 justify-center" aria-label="Navigation vendeur">
-                <ul class="flex items-center gap-6 lg:gap-8">
-                    <li class="py-2">
-                        <a href="{{ route('seller.guide') }}" class="text-sm text-gray-700 transition-colors hover:text-[#ed7e0f] {{ request()->routeIs('seller.guide') ? 'font-medium text-[#ed7e0f]' : '' }}">
+                <ul class="flex items-center gap-1 lg:gap-2">
+                    <li>
+                        <a
+                            href="{{ route('seller.home') }}"
+                            class="inline-flex items-center rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('seller.home') ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                        >
+                            Accueil
+                        </a>
+                    </li>
+                    <li>
+                        <a
+                            href="{{ route('seller.guide') }}"
+                            class="inline-flex items-center rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('seller.guide') ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                        >
                             Guide du vendeur
                         </a>
                     </li>
-                    <li class="py-2">
-                        <a href="{{ route('seller.register.personal') }}" class="text-sm text-gray-700 transition-colors hover:text-[#ed7e0f] {{ request()->routeIs('seller.register*') ? 'font-medium text-[#ed7e0f]' : '' }}">
+                    <li>
+                        <a
+                            href="{{ route('seller.register.personal') }}"
+                            class="inline-flex items-center rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors {{ request()->routeIs('seller.register*') ? 'bg-slate-100 text-slate-900' : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900' }}"
+                        >
                             Devenir vendeur
                         </a>
                     </li>
-                    <li class="py-2">
-                        <a href="{{ route('seller.dashboard') }}" class="text-sm text-gray-700 transition-colors hover:text-[#ed7e0f]">
+                    <li>
+                        <a
+                            href="{{ route('seller.dashboard') }}"
+                            class="inline-flex items-center rounded-full px-4 py-1.5 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                        >
                             Espace Vendeur
                         </a>
                     </li>
-                    <li class="py-2">
-                        <a href="{{ $clientBaseUrl }}/shops" target="_blank" rel="noopener" class="text-sm text-gray-700 transition-colors hover:text-[#ed7e0f]">
+                    <li>
+                        <a
+                            href="{{ $clientBaseUrl }}/shops"
+                            target="_blank"
+                            rel="noopener"
+                            class="inline-flex items-center rounded-full px-4 py-1.5 text-[13px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                        >
                             Marketplace
-                        </a>
-                    </li>
-                    <li class="py-2">
-                        <a href="{{ $clientBaseUrl }}/contact" target="_blank" rel="noopener" class="text-sm text-gray-700 transition-colors hover:text-[#ed7e0f]">
-                            Contact
                         </a>
                     </li>
                 </ul>
             </nav>
 
-            {{-- Actions droite : Avatar rond orange + Dropdown + Bouton Devenir vendeur pro --}}
-            <div class="flex shrink-0 items-center gap-3.5">
+            {{-- Actions droite : Icône compte ronde + Pilule orange --}}
+            <div class="flex shrink-0 items-center gap-2.5">
                 <div class="relative" x-data="{ open: false, timer: null }" @mouseenter="clearTimeout(timer); open = true" @mouseleave="timer = setTimeout(() => open = false, 150)" @click.outside="open = false">
                     <button
                         type="button"
                         @click="open = !open"
-                        class="group flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-2 border-gray-200 bg-gradient-to-br from-[#ed7e0f] to-[#f19b45] text-white transition-colors hover:border-[#ed7e0f]"
+                        class="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-slate-100 text-slate-700 transition-colors hover:bg-slate-200"
                         aria-label="Menu compte vendeur"
                     >
                         @if($isSellerAuth)
@@ -202,10 +214,9 @@
 
                 <a
                     href="{{ route('seller.pro') }}"
-                    class="inline-flex items-center gap-2 rounded-lg bg-[#ed7e0f] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#ed7e0f]/90 sm:text-sm"
+                    class="inline-flex items-center gap-2 rounded-full bg-[#ed7e0f] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#d97009] sm:text-sm"
                 >
                     <span>Devenir vendeur pro</span>
-                    <i class="fa-solid fa-lock text-xs" aria-hidden="true"></i>
                 </a>
             </div>
         </div>

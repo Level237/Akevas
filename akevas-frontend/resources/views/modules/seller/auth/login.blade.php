@@ -11,7 +11,7 @@
             <div class="absolute inset-0 bg-gradient-to-t from-[#3c050a]/90 via-[#6e0a13]/70 to-[#6e0a13]/50"></div>
 
             <div class="relative z-10">
-                <a href="{{ route('seller.home') }}" class="inline-flex items-center gap-2 bg-white rounded-xl px-3 py-2 shadow-sm">
+                <a href="{{ route('seller.home') }}" class="inline-flex items-center">
                     <x-brand.logo />
                 </a>
             </div>

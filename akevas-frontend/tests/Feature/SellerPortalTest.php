@@ -76,7 +76,7 @@ class SellerPortalTest extends TestCase
 
         $this->get('http://seller.akevas.test/')
             ->assertOk()
-            ->assertSee('DEVENEZ VENDEUR SUR AKEVAS')
+            ->assertSee('hero-seller.jpg', false)
             ->assertSee('Guide du vendeur')
             ->assertSee('Devenir vendeur pro')
             ->assertSee('Développez votre business avec Akevas')

@@ -121,10 +121,16 @@
         {{-- État de progression (fidèle à StoreGenerationPage.tsx) --}}
         <template x-if="!error">
             <div class="w-full max-w-2xl space-y-8">
-                {{-- Icône Boutique animée --}}
+                {{-- Icône Boutique outline fine (fidèle à Lucide Store de StoreGenerationPage.tsx) --}}
                 <div class="flex justify-center">
                     <div class="animate-bounce">
-                        <i class="fa-solid fa-store text-7xl text-[#ed7e0f]" aria-hidden="true"></i>
+                        <svg class="h-24 w-24 text-[#ed7e0f]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"/>
+                            <path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>
+                            <path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"/>
+                            <path d="M2 7h20"/>
+                            <path d="M22 7v3a2 2 0 0 1-2 2a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 16 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 12 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 8 12a2.7 2.7 0 0 1-1.59-.63.7.7 0 0 0-.82 0A2.7 2.7 0 0 1 4 12a2 2 0 0 1-2-2V7"/>
+                        </svg>
                     </div>
                 </div>
 
@@ -153,9 +159,12 @@
                     </div>
                 </div>
 
-                {{-- Icône de validation à 100% --}}
+                {{-- Icône de validation à 100% (outline fine) --}}
                 <div x-show="progress === 100" x-cloak class="flex justify-center">
-                    <i class="fa-regular fa-circle-check text-6xl text-[#ed7e0f]" aria-hidden="true"></i>
+                    <svg class="h-16 w-16 text-[#ed7e0f]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="m9 12 2 2 4-4"/>
+                    </svg>
                 </div>
 
                 {{-- Liste des 4 étapes --}}

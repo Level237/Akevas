@@ -5,6 +5,7 @@ namespace App\Modules\Seller\Http\Controllers;
 use App\Core\Services\CatalogApiService;
 use App\Core\Services\GeoApiService;
 use App\Core\Services\SellerApiService;
+use App\Core\Support\ProductNormalizer;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -50,14 +51,56 @@ class SellerShopController extends Controller
     {
         $sellerData = $this->sellers->currentSeller() ?? [];
         $shop = is_array($sellerData['shop'] ?? null) ? $sellerData['shop'] : [];
-        $towns = $this->geo->getTowns();
-        $quarters = $this->geo->getQuarters();
+        $locations = $this->geo->getLocations();
+        $towns = $locations['towns'];
+        $quarters = $locations['quarters'];
         $genders = $this->catalog->getGenders();
         $categories = $this->sellers->getAllCategories();
+
+        $resolvedTownId = (string) ($shop['town_id'] ?? '');
+        if ($resolvedTownId === '' && !empty($shop['town'])) {
+            $needle = mb_strtolower(trim((string) $shop['town']));
+            foreach ($towns as $town) {
+                $name = mb_strtolower(trim((string) ($town['town_name'] ?? $town['name'] ?? '')));
+                if ($name !== '' && $name === $needle) {
+                    $resolvedTownId = (string) ($town['id'] ?? '');
+                    break;
+                }
+            }
+        }
+
+        $resolvedQuarterId = (string) ($shop['quarter_id'] ?? '');
+        if ($resolvedQuarterId === '' && !empty($shop['quarter'])) {
+            $needle = mb_strtolower(trim((string) $shop['quarter']));
+            foreach ($quarters as $quarter) {
+                $name = mb_strtolower(trim((string) ($quarter['quarter_name'] ?? $quarter['name'] ?? '')));
+                if ($name !== '' && $name === $needle) {
+                    $resolvedQuarterId = (string) ($quarter['id'] ?? '');
+                    if ($resolvedTownId === '' && !empty($quarter['town_id'])) {
+                        $resolvedTownId = (string) $quarter['town_id'];
+                    }
+                    break;
+                }
+            }
+        }
+
+        $shopProfile = ProductNormalizer::validImageUrl($shop['shop_profile'] ?? null);
+        $shopImages = [];
+        foreach (is_array($shop['images'] ?? null) ? $shop['images'] : [] as $img) {
+            $candidate = is_array($img) ? ($img['path'] ?? $img['url'] ?? null) : $img;
+            $valid = ProductNormalizer::validImageUrl($candidate);
+            if ($valid !== null) {
+                $shopImages[] = $valid;
+            }
+        }
 
         return view('modules.seller.shop.editor', [
             'sellerData' => $sellerData,
             'shop' => $shop,
+            'shopProfile' => $shopProfile,
+            'shopImages' => $shopImages,
+            'resolvedTownId' => $resolvedTownId,
+            'resolvedQuarterId' => $resolvedQuarterId,
             'towns' => $towns,
             'quarters' => $quarters,
             'genders' => $genders,
@@ -140,6 +183,12 @@ class SellerShopController extends Controller
         return view('modules.seller.shop.docs', [
             'sellerData' => $sellerData,
             'shop' => $shop,
+            'shopProfile' => ProductNormalizer::validImageUrl($shop['shop_profile'] ?? null),
+            'kycPreviews' => [
+                'identity_card_in_front' => ProductNormalizer::validImageUrl($sellerData['identity_card_in_front'] ?? null),
+                'identity_card_in_back' => ProductNormalizer::validImageUrl($sellerData['identity_card_in_back'] ?? null),
+                'identity_card_with_the_person' => ProductNormalizer::validImageUrl($sellerData['identity_card_with_the_person'] ?? null),
+            ],
         ]);
     }
 
@@ -174,6 +223,8 @@ class SellerShopController extends Controller
 
     public function notifications(?string $id = null): View
     {
+        $sellerData = $this->sellers->currentSeller() ?? [];
+        $shop = is_array($sellerData['shop'] ?? null) ? $sellerData['shop'] : [];
         $notifications = $this->sellers->getNotifications();
         $selected = null;
 
@@ -192,6 +243,8 @@ class SellerShopController extends Controller
         }
 
         return view('modules.seller.shop.notifications', [
+            'sellerData' => $sellerData,
+            'shop' => $shop,
             'notifications' => $notifications,
             'selected' => $selected,
         ]);

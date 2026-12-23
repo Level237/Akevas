@@ -14,10 +14,14 @@ class QuarterController extends Controller
      */
     public function index()
     {
-        // 🚨 CACHE DE 30 JOURS
-        $quarters = Cache::remember('quarters.all', now()->addDays(30), function () {
-            return Quarter::all();
-        });
+        // 🚨 CACHE DE 30 JOURS (ne jamais cacher une liste vide)
+        $quarters = Cache::get('quarters.all');
+        if (!$quarters || $quarters->isEmpty()) {
+            $quarters = Quarter::all();
+            if ($quarters->isNotEmpty()) {
+                Cache::put('quarters.all', $quarters, now()->addDays(30));
+            }
+        }
 
         return QuarterResource::collection($quarters);
     }

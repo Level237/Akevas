@@ -13,10 +13,14 @@ class TownController extends Controller
     public function index()
     {
         // 🚨 CACHE DE 30 JOURS : Les villes ne changent presque jamais.
-        // On ne sélectionne que les colonnes nécessaires pour alléger le JSON.
-        $towns = Cache::remember('towns.all', now()->addDays(30), function () {
-            return Town::select('id', 'town_name')->get();
-        });
+        // Ne jamais mettre en cache une liste vide (ex. avant seeding).
+        $towns = Cache::get('towns.all');
+        if (!$towns || $towns->isEmpty()) {
+            $towns = Town::select('id', 'town_name')->get();
+            if ($towns->isNotEmpty()) {
+                Cache::put('towns.all', $towns, now()->addDays(30));
+            }
+        }
 
         return response()->json($towns);
 
