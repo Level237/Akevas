@@ -47,20 +47,21 @@ class CurrentSellerController extends Controller
 
                 // Règles Boutique (Shop)
                 'shop_name' => ['nullable', 'string', 'max:255'],
-                'shop_description' => ['nullable', 'string', 'max:1000'],
+                'shop_description' => ['nullable', 'string', 'max:2000'],
                 'product_type' => ['nullable', 'in:0,1,2'],
-                'shop_gender' => ['nullable', 'in:1,2'], 
+                'shop_gender' => ['nullable', 'in:1,2'],
                 'town' => ['nullable', 'string', 'max:100'],
                 'quarter' => ['nullable', 'string', 'max:100'],
-                // NOTE: Si le frontend envoie les IDs, utilisez 'town_id' et 'quarter_id'
+                'town_id' => ['nullable', 'integer', 'exists:towns,id'],
+                'quarter_id' => ['nullable', 'integer', 'exists:quarters,id'],
 
                 // Règles Fichiers (si un nouveau fichier est envoyé)
-                'identity_card_in_front' => ['nullable', 'file', 'mimes:jpeg,png,jpg', 'max:5120'], 
-                'identity_card_in_back' => ['nullable', 'file', 'mimes:jpeg,png,jpg', 'max:5120'],
-                'identity_card_with_the_person' => ['nullable', 'file', 'mimes:jpeg,png,jpg', 'max:5120'],
-                'shop_profile' => ['nullable', 'file', 'mimes:jpeg,png,jpg', 'max:5120'],
+                'identity_card_in_front' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+                'identity_card_in_back' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+                'identity_card_with_the_person' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
+                'shop_profile' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
                 'images' => ['nullable', 'array', 'max:10'], // Galerie
-                'images.*' => ['file', 'mimes:jpeg,png,jpg', 'max:5120'],
+                'images.*' => ['file', 'mimes:jpeg,png,jpg,webp', 'max:5120'],
 
                 // Catégories (IDs)
                 'categories' => ['nullable', 'array'],
@@ -96,7 +97,7 @@ class CurrentSellerController extends Controller
             }
             
             // --- 4. Mise à jour de la Boutique (Shop) et du Profil ---
-            $shopData = $request->only(['shop_name', 'shop_description', 'town', 'quarter']);
+            $shopData = $request->only(['shop_name', 'shop_description', 'town_id', 'quarter_id']);
 
             if (isset($data['product_type'])) {
                 $shopData['product_type'] = $data['product_type'];
@@ -104,8 +105,8 @@ class CurrentSellerController extends Controller
             if (isset($data['shop_gender'])) {
                 $shopData['gender'] = $data['shop_gender'];
             }
-            
-            $shop->update(array_filter($shopData));
+
+            $shop->update(array_filter($shopData, fn ($v) => $v !== null && $v !== ''));
 
             // Traitement de la photo de profil de la boutique
             if ($request->hasFile('shop_profile')) {

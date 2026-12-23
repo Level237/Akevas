@@ -26,7 +26,7 @@ class UpdateSellerController extends Controller
         try {
             $seller = Auth::guard('api')->user();
             $shop = Shop::where('user_id', $seller->id)->firstOrFail();
-            $feedBack = FeedBack::where('user_id', $seller->id)->firstOrFail();
+            $feedBack = FeedBack::where('user_id', $seller->id)->latest()->first();
 
             // Update shop profile (logo) if provided (public display)
             if ($request->hasFile('shop_profile')) {
@@ -61,8 +61,10 @@ class UpdateSellerController extends Controller
                 }
                 $seller->identity_card_with_the_person = $request->file('identity_card_with_the_person')->store('private/cni/person', 'local');
             }
-            $feedBack->status = 1;
-            $feedBack->save();
+            if ($feedBack) {
+                $feedBack->status = 1;
+                $feedBack->save();
+            }
             $seller->save();
 
             return response()->json([
@@ -79,10 +81,17 @@ class UpdateSellerController extends Controller
         }
     }
 
-    public function updateCategories(Request $request){
-        $shop=Shop::where('user_id',Auth::guard('api')->user()->id)->first();
-        $shop->categories()->syncWithoutDetaching($request->categories);
-        return response()->json(['message'=>'Categories updated successfully']);
+    public function updateCategories(Request $request)
+    {
+        $validated = $request->validate([
+            'categories' => 'required|array|min:1',
+            'categories.*' => 'integer|exists:categories,id',
+        ]);
+
+        $shop = Shop::where('user_id', Auth::guard('api')->user()->id)->firstOrFail();
+        $shop->categories()->sync($validated['categories']);
+
+        return response()->json(['message' => 'Categories updated successfully']);
     }
 
     public function updateGalerieImages(Request $request)

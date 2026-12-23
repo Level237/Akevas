@@ -284,8 +284,25 @@
                     {{-- Onglet 1 : Tous les produits --}}
                     <div x-show="tab === 'all' || tab === 'categories'">
                         @if(empty($shopProducts))
-                            <div class="rounded-2xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-                                Cette boutique n'a pas encore publié de produits.
+                            <div class="rounded-2xl border border-slate-200/80 bg-white px-6 py-14 text-center">
+                                <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-500">
+                                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"/>
+                                    </svg>
+                                </div>
+                                <h3 class="mt-4 text-base font-semibold text-slate-900">Aucun produit disponible</h3>
+                                <p class="mx-auto mt-1.5 max-w-sm text-sm text-slate-500">
+                                    Cette boutique n'a pas encore publié d'articles. Revenez bientôt ou parcourez les autres boutiques.
+                                </p>
+                                <a
+                                    href="{{ route('client.shops.index') }}"
+                                    class="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#ed7e0f] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#d97009]"
+                                >
+                                    <span>Voir les autres boutiques</span>
+                                    <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/>
+                                    </svg>
+                                </a>
                             </div>
                         @else
                             <div

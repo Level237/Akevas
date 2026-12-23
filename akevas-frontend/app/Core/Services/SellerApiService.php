@@ -145,7 +145,7 @@ class SellerApiService
      */
     public function addProduct(array $fields, array $files = []): ApiResponse
     {
-        return $this->client()->postMultipart('v1/seller/products', $fields, $files);
+        return $this->client()->withTimeout(60)->postMultipart('v1/seller/products', $fields, $files);
     }
 
     /**
@@ -156,7 +156,7 @@ class SellerApiService
     {
         $fields['_method'] = 'PUT';
 
-        return $this->client()->postMultipart("v1/seller/products/{$id}", $fields, $files);
+        return $this->client()->withTimeout(60)->postMultipart("v1/seller/products/{$id}", $fields, $files);
     }
 
     public function putInTrash(string|int $id): ApiResponse
@@ -198,7 +198,7 @@ class SellerApiService
      */
     public function updateShop(array $fields, array $files = []): ApiResponse
     {
-        return $this->client()->postMultipart('v1/update/seller', $fields, $files);
+        return $this->client()->withTimeout(45)->postMultipart('v1/update/seller', $fields, $files);
     }
 
     /**
@@ -207,7 +207,7 @@ class SellerApiService
      */
     public function updateDocs(array $fields, array $files = []): ApiResponse
     {
-        return $this->client()->postMultipart('v1/update/docs', $fields, $files);
+        return $this->client()->withTimeout(45)->postMultipart('v1/update/docs', $fields, $files);
     }
 
     /**
@@ -224,7 +224,7 @@ class SellerApiService
      */
     public function updateImages(array $fields, array $files = []): ApiResponse
     {
-        return $this->client()->postMultipart('v1/update/images', $fields, $files);
+        return $this->client()->withTimeout(45)->postMultipart('v1/update/images', $fields, $files);
     }
 
     /**

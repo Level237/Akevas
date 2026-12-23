@@ -105,10 +105,9 @@ class ProductController extends Controller
                 Log::info('Product profile image stored', ['path' => $product->product_profile]);
             }
 
+            $product->product_url = $this->generateUniqueProductUrl($request->product_name);
             $product->save(); // Sauvegarde du produit pour obtenir l'ID
-            Log::info('Product saved', ['product_id' => $product->id]);
-
-            GenerateProductUrlJob::dispatch($product->id);
+            Log::info('Product saved', ['product_id' => $product->id, 'product_url' => $product->product_url]);
 
             // Gestion des prix de gros au niveau du produit (pour les produits simples ou les variations 'couleur uniquement' avec prix de gros global)
             if ($request->is_wholesale == "1") {
@@ -555,13 +554,35 @@ class ProductController extends Controller
     public function getEditProduct($url)
     {
         $shop = Shop::where('user_id', Auth::guard('api')->id())->firstOrFail();
-        $product = Product::where('product_url', $url)->where('shop_id', $shop->id)->first();
+        $product = Product::where('shop_id', $shop->id)
+            ->where(function ($query) use ($url) {
+                $query->where('product_url', $url)
+                    ->orWhere('id', $url);
+            })
+            ->first();
 
         if (!$product) {
             return response()->json(['message' => 'Produit introuvable ou accès refusé.'], 404);
         }
 
         return response()->json(new ProductEditResource($product));
+    }
+
+    private function generateUniqueProductUrl(string $productName): string
+    {
+        $baseSlug = (new GenerateUrlResource())->generateUrl($productName);
+        if ($baseSlug === '') {
+            $baseSlug = 'produit-' . uniqid();
+        }
+        $uniqueSlug = $baseSlug;
+        $counter = 1;
+
+        while (Product::where('product_url', $uniqueSlug)->exists()) {
+            $uniqueSlug = "{$baseSlug}-{$counter}";
+            $counter++;
+        }
+
+        return $uniqueSlug;
     }
 
 

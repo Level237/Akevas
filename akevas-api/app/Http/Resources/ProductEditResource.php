@@ -43,7 +43,7 @@ class ProductEditResource extends JsonResource
             "product_quantity" => $this->product_quantity,
             "parent_category" => CategoryResource::collection($this->categories->whereNull('parent_id')),
             "child_category" => CategoryResource::collection($this->categories->whereNotNull('parent_id')),
-            "residence"=>Town::where('id',$this->product_residence)->select('town_name')->first()->town_name,
+            "residence" => $this->product_residence ? Town::where('id', $this->product_residence)->value('town_name') : null,
             "status" => $this->status,
             "isSubscribe" => $this->isSubscribe,
             "variations" => $this->getVariations(),
