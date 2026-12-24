@@ -34,8 +34,12 @@ class ProductByCategoryController extends Controller
             'wholesalePrices',
             'shop:id,shop_name' // Ajoute les relations de ton Resource ici
         ])
-            ->whereHas('categories', function ($query) use ($categoryUrl) {
-                $query->where('categories.category_url', $categoryUrl);
+            ->whereHas('categories', function ($query) use ($categoryUrl, $request) {
+                if ($request->filled('sub_category_id')) {
+                    $query->where('categories.id', (int) $request->input('sub_category_id'));
+                } else {
+                    $query->where('categories.category_url', $categoryUrl);
+                }
             })
             ->where('status', 1)
             ->where('is_trashed', 0)
@@ -77,52 +81,82 @@ class ProductByCategoryController extends Controller
         }
 
         // --- FILTRE ATTRIBUTS ---
-        if ($request->has('attributes')) {
-            $attributesToFilter = $request->input('attributes');
-            if (!is_array($attributesToFilter) && is_string($attributesToFilter)) {
-                $attributesToFilter = [$attributesToFilter => []];
-            }
-
-            foreach ($attributesToFilter as $attributeId => $valueIdsString) {
-                $valueIds = explode(',', $valueIdsString);
-                $query->whereHas('variations.attributesVariation', function (Builder $attributeQuery) use ($attributeId, $valueIds) {
-                    $attributeQuery->whereHas('attributeValue', function (Builder $attributeValueQuery) use ($valueIds) {
-                        $attributeValueQuery->whereIn('id', $valueIds);
+        if ($request->filled('attributes') || $request->filled('attribut')) {
+            if ($request->filled('attribut')) {
+                $valueIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->input('attribut')))));
+                if (!empty($valueIds)) {
+                    $query->whereHas('variations.attributesVariation', function (Builder $attributeQuery) use ($valueIds) {
+                        $attributeQuery->whereHas('attributeValue', function (Builder $attributeValueQuery) use ($valueIds) {
+                            $attributeValueQuery->whereIn('id', $valueIds);
+                        });
                     });
-                });
+                }
+            } elseif ($request->filled('attributes')) {
+                $attributesToFilter = $request->input('attributes');
+                if (!is_array($attributesToFilter) && is_string($attributesToFilter)) {
+                    $attributesToFilter = [$attributesToFilter];
+                }
+
+                foreach ($attributesToFilter as $valueIdsString) {
+                    $valueIds = array_values(array_filter(array_map('intval', explode(',', (string) $valueIdsString))));
+                    if (!empty($valueIds)) {
+                        $query->whereHas('variations.attributesVariation', function (Builder $attributeQuery) use ($valueIds) {
+                            $attributeQuery->whereHas('attributeValue', function (Builder $attributeValueQuery) use ($valueIds) {
+                                $attributeValueQuery->whereIn('id', $valueIds);
+                            });
+                        });
+                    }
+                }
             }
         }
 
         // --- FILTRE GENRE ---
-        if ($request->has('gender')) {
-            $query->where('product_gender', $request->input('gender'));
+        if ($request->filled('gender')) {
+            $genderIds = array_values(array_filter(array_map('intval', explode(',', (string) $request->input('gender')))));
+            if (count($genderIds) === 1) {
+                $query->where('product_gender', $genderIds[0]);
+            } elseif (count($genderIds) > 1) {
+                $query->whereIn('product_gender', $genderIds);
+            }
         }
 
         // --- FILTRE VENTE EN GROS (SELLER MODE) ---
-        if ($request->has('seller_mode') && $request->input('seller_mode') == true) {
+        if ($request->has('seller_mode') && filter_var($request->input('seller_mode'), FILTER_VALIDATE_BOOLEAN)) {
             $query->where('is_wholesale', 1);
 
-            if ($request->has('bulk_price_range')) {
-                list($minBulkPrice, $maxBulkPrice) = explode('-', $request->input('bulk_price_range'));
-                $minBulkPrice = floatval($minBulkPrice);
-                $maxBulkPrice = floatval($maxBulkPrice);
+            if ($request->filled('bulk_price_range')) {
+                $range = trim((string) $request->input('bulk_price_range'));
+                $minBulkPrice = null;
+                $maxBulkPrice = null;
 
-                $query->where(function (Builder $bulkPriceQuery) use ($minBulkPrice, $maxBulkPrice) {
-                    $bulkPriceQuery->whereHas('wholesalePrices', function (Builder $wholesaleQuery) use ($minBulkPrice, $maxBulkPrice) {
-                        $wholesaleQuery->whereRaw('CAST(wholesale_price AS DECIMAL(10, 2)) >= ?', [$minBulkPrice]);
-                        $wholesaleQuery->whereRaw('CAST(wholesale_price AS DECIMAL(10, 2)) <= ?', [$maxBulkPrice]);
-                    })->orWhereHas('variations', function (Builder $variationQuery) use ($minBulkPrice, $maxBulkPrice) {
-                        $variationQuery->whereHas('wholesalePrices', function (Builder $wholesaleQuery) use ($minBulkPrice, $maxBulkPrice) {
-                            $wholesaleQuery->whereRaw('CAST(wholesale_price AS DECIMAL(10, 2)) >= ?', [$minBulkPrice]);
-                            $wholesaleQuery->whereRaw('CAST(wholesale_price AS DECIMAL(10, 2)) <= ?', [$maxBulkPrice]);
-                        });
-                    })->orWhereHas('variations.attributesVariation', function (Builder $attributeQuery) use ($minBulkPrice, $maxBulkPrice) {
-                        $attributeQuery->whereHas('wholesalePrices', function (Builder $wholesaleQuery) use ($minBulkPrice, $maxBulkPrice) {
-                            $wholesaleQuery->whereRaw('CAST(wholesale_price AS DECIMAL(10, 2)) >= ?', [$minBulkPrice]);
-                            $wholesaleQuery->whereRaw('CAST(wholesale_price AS DECIMAL(10, 2)) <= ?', [$maxBulkPrice]);
-                        });
+                if (str_ends_with($range, '+')) {
+                    $minBulkPrice = floatval(rtrim($range, '+'));
+                } elseif (str_contains($range, '-')) {
+                    [$minStr, $maxStr] = explode('-', $range, 2);
+                    $minBulkPrice = floatval($minStr);
+                    $maxBulkPrice = floatval($maxStr);
+                }
+
+                if ($minBulkPrice !== null || $maxBulkPrice !== null) {
+                    $applyBulkBounds = function (Builder $q) use ($minBulkPrice, $maxBulkPrice) {
+                        if ($minBulkPrice !== null) {
+                            $q->whereRaw('CAST(wholesale_price AS DECIMAL(10, 2)) >= ?', [$minBulkPrice]);
+                        }
+                        if ($maxBulkPrice !== null) {
+                            $q->whereRaw('CAST(wholesale_price AS DECIMAL(10, 2)) <= ?', [$maxBulkPrice]);
+                        }
+                    };
+
+                    $query->where(function (Builder $bulkPriceQuery) use ($applyBulkBounds) {
+                        $bulkPriceQuery->whereHas('wholesalePrices', $applyBulkBounds)
+                            ->orWhereHas('variations', function (Builder $variationQuery) use ($applyBulkBounds) {
+                                $variationQuery->whereHas('wholesalePrices', $applyBulkBounds);
+                            })
+                            ->orWhereHas('variations.attributesVariation', function (Builder $attributeQuery) use ($applyBulkBounds) {
+                                $attributeQuery->whereHas('wholesalePrices', $applyBulkBounds);
+                            });
                     });
-                });
+                }
             }
         }
 
