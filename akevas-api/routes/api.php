@@ -104,6 +104,7 @@ use App\Http\Controllers\Delivery\ShowOrderController as DeliveryShowOrderContro
 use App\Http\Controllers\Admin\Reviews\ListReviewController as AdminListReviewsController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\KycDocumentController;
+use App\Http\Controllers\PushTokenController;
 use App\Http\Controllers\notifications\NotificationController;
 /*
 |--------------------------------------------------------------------------
@@ -341,6 +342,7 @@ Route::middleware(['auth:api'])->prefix('v1')->group(function () {
 
     Route::middleware(['throttle:api-writes'])->group(function () {
         Route::post('/update/user', [ProfileController::class, 'updateUser']);
+        Route::post('/push-token', [PushTokenController::class, 'update']);
     Route::post('/logout', [LogoutController::class, 'logout']);
     Route::post('/control/payment', [ControlPaymentStatusByRefController::class, 'control']);
     Route::post('/payment/product', [PaymentProductProcessingController::class, 'handlePaymentProduct']);

@@ -32,6 +32,10 @@ class RegisterController extends Controller
             $data = request()->only('phone_number', 'password', 'userName', 'email', 'residence');
             $registerUser = (new RegisterService())->register($data);
 
+            if ($request->filled('expo_push_token')) {
+                $registerUser->update(['expo_push_token' => $request->input('expo_push_token')]);
+            }
+
             try {
                 $registerUser->notify(new WelcomeCustomerNotification());
             } catch (\Throwable $e) {

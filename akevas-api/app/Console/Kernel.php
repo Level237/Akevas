@@ -24,6 +24,8 @@ class Kernel extends ConsoleKernel
 
         $schedule->command('akevas:notify-daily-shops morning')->dailyAt('09:00');
 
+        $schedule->command('akevas:notify-trending-shop')->dailyAt('12:30');
+
         $schedule->command('akevas:notify-daily-shops afternoon')->dailyAt('15:00');
 
         $schedule->command('akevas:notify-daily-shops evening')->dailyAt('20:00');
