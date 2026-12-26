@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Delivery;
 
 use Carbon\Carbon;
 use App\Models\Order;
+use App\Notifications\Customer\OrderTakenNotification;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 
@@ -32,6 +34,15 @@ class TakeOrderProcessController extends Controller
             $delivery->processOrders()->syncWithoutDetaching([
                 $order->id => ['isAccepted' => true, 'created_at' => Carbon::now()],
             ]);
+
+            $order->load('user');
+            if ($order->user) {
+                try {
+                    $order->user->notify(new OrderTakenNotification($order));
+                } catch (\Throwable $e) {
+                    Log::warning('OrderTakenNotification failed: ' . $e->getMessage());
+                }
+            }
 
             return response()->json(['message' => 'Order accepted']);
         });

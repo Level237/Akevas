@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Delivery;
 use App\Models\User;
 use App\Models\Order;
 use App\Notifications\Customer\OrderCompletedNotification;
+use App\Notifications\Customer\OrderDeliveryCancelledNotification;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -30,8 +31,12 @@ class OrderCompletedController extends Controller
         $order->duration_of_delivery = $duration;
         $order->save();
 
-        if ($order->user && $order->user->expo_push_token) {
-            $order->user->notify(new OrderCompletedNotification($order));
+        if ($order->user) {
+            try {
+                $order->user->notify(new OrderCompletedNotification($order));
+            } catch (\Throwable $e) {
+                Log::warning('OrderCompletedNotification failed: ' . $e->getMessage());
+            }
         }
 
         return response()->json([
@@ -49,11 +54,19 @@ class OrderCompletedController extends Controller
             return response()->json(['message' => 'Commande introuvable ou non assignée à ce livreur.'], 403);
         }
 
-        $order = Order::findOrFail($order_id);
+        $order = Order::with('user')->findOrFail($order_id);
         $order->status = '0';
         $order->isTake = 0;
         $order->save();
         $delivery->processOrders()->detach($order_id);
+
+        if ($order->user) {
+            try {
+                $order->user->notify(new OrderDeliveryCancelledNotification($order));
+            } catch (\Throwable $e) {
+                Log::warning('OrderDeliveryCancelledNotification failed: ' . $e->getMessage());
+            }
+        }
 
         return response()->json(['message' => 'Order cancelled']);
     }

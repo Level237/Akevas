@@ -313,6 +313,8 @@ Route::middleware(["auth:api", 'scopes:admin'])->prefix('v1')->group(function ()
 Route::middleware(["auth:api", 'scopes:customer'])->prefix('v1')->group(function () {
 
     Route::get("/customer/notifications", [ListNotificationController::class, 'list']);
+    Route::post("/customer/notifications/{id}/read", [ListNotificationController::class, 'markAsRead']);
+    Route::post("/customer/notifications/read-all", [ListNotificationController::class, 'markAllAsRead']);
     Route::middleware(['throttle:api'])->group(function () {
         Route::get('/recent/orders', [RecentOrderController::class, 'recentOrders']);
     Route::get('user/show/order/{id}', [ShowOrderController::class, 'showOrder']);

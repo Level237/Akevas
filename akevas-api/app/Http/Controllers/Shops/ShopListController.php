@@ -48,33 +48,58 @@ public function getShopsByGender($genderId)
 
     public function all(Request $request)
     {
-        $page = $request->get('page', 1);
-    $perPage = 6;
+        $page = max(1, (int) $request->get('page', 1));
+        $perPage = 8;
 
-    // 1. On cache TOUTES les boutiques actives pendant 30 min (1 seule requête SQL)
-    $allShops = Cache::remember('shops.all.pool', now()->addMinutes(30), function () {
-        return Shop::where('state', 1)
-            // ->with(['user:id,name,profile', 'town:id,town_name'])
-            ->get();
-    });
+        $townId = $request->filled('town_id') ? (int) $request->input('town_id') : null;
+        $townName = $request->filled('town') ? trim((string) $request->input('town')) : null;
+        $categoryId = $request->filled('category_id') ? (int) $request->input('category_id') : null;
+        $gender = $request->filled('gender') ? (int) $request->input('gender') : null;
 
-    // 2. HORS DU CACHE : On mélange la collection complète
-    // (Utilise une graine/seed liée à la session si tu veux éviter les doublons entre page 1 et 2 pour un même utilisateur)
-    $shuffledPool = $allShops->shuffle();
+        $cacheKey = 'shops.all.' . md5(json_encode([
+            'page' => $page,
+            'per_page' => $perPage,
+            'town_id' => $townId,
+            'town' => $townName,
+            'category_id' => $categoryId,
+            'gender' => $gender,
+        ]));
 
-    // 3. Découpage manuel de la page demandée
-    $currentPageItems = $shuffledPool->slice(($page - 1) * $perPage, $perPage)->values();
+        $paginatedShops = Cache::remember($cacheKey, now()->addMinutes(10), function () use (
+            $perPage,
+            $page,
+            $townId,
+            $townName,
+            $categoryId,
+            $gender
+        ) {
+            $query = Shop::where('state', 1)
+                ->with(['town', 'quarter', 'categories', 'user'])
+                ->orderByDesc('isSubscribe')
+                ->orderByDesc('created_at');
 
-    // 4. Reconstitution de l'objet Paginator pour ShopResource
-    $paginatedShops = new LengthAwarePaginator(
-        $currentPageItems,
-        $shuffledPool->count(),
-        $perPage,
-        $page,
-        ['path' => $request->url(), 'query' => $request->query()]
-    );
+            if ($townId !== null && $townId > 0) {
+                $query->where('town_id', $townId);
+            } elseif ($townName !== null && $townName !== '') {
+                $query->whereHas('town', function ($q) use ($townName) {
+                    $q->where('town_name', $townName);
+                });
+            }
 
-    return ShopResource::collection($paginatedShops);
+            if ($categoryId !== null && $categoryId > 0) {
+                $query->whereHas('categories', function ($q) use ($categoryId) {
+                    $q->where('categories.id', $categoryId);
+                });
+            }
+
+            if ($gender !== null && in_array($gender, [1, 2, 3], true)) {
+                $query->where('shop_gender', $gender);
+            }
+
+            return $query->paginate($perPage, ['*'], 'page', $page);
+        });
+
+        return ShopResource::collection($paginatedShops);
     }
 
     public function adsShops($id)

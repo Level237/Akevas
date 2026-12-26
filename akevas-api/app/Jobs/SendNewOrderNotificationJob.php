@@ -62,26 +62,18 @@ class SendNewOrderNotificationJob implements ShouldQueue
             $seller->notify(new NewOrderFromSellerNotification($order));
         }
 
-        if ($order->user_id) {
-            $customer = $order->user; // Relation User
-            
-            // Vérifier si l'utilisateur a un token Expo
-            if ($customer->expo_push_token) {
-                $customer->notify(new OrderInProgressNotification($order));
-                
-                Log::info('Customer notified via push', [
-                    'customer_id' => $customer->id,
-                    'order_id' => $order->id,
-                    'expo_token' => substr($customer->expo_push_token, 0, 20) . '...'
-                ]);
-            } else {
-                Log::warning('Customer has no expo_push_token', [
-                    'customer_id' => $customer->id,
-                    'order_id' => $order->id
-                ]);
-            }
+        if ($order && $order->user_id && $order->user) {
+            $customer = $order->user;
+
+            $customer->notify(new OrderInProgressNotification($order));
+
+            Log::info('Customer notified (database + expo if token present)', [
+                'customer_id' => $customer->id,
+                'order_id' => $order->id,
+                'has_expo_token' => !empty($customer->expo_push_token),
+            ]);
         } else {
-            Log::warning('Order has no user_id', ['order_id' => $order->id]);
+            Log::warning('Order has no user_id', ['order_id' => $order?->id]);
         }
     
     }

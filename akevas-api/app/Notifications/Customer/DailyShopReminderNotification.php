@@ -29,7 +29,18 @@ class DailyShopReminderNotification extends Notification
      */
     public function via(object $notifiable): array
     {
-        return ['expo']; // On peut ajouter 'database' si tu veux aussi qu'elle apparaisse dans l'onglet notifications
+        return ['database', 'expo'];
+    }
+
+    public function toDatabase(object $notifiable): array
+    {
+        $expo = $this->toExpo($notifiable);
+
+        return [
+            'title' => $expo['title'],
+            'message' => $expo['body'],
+            'type' => 'daily_shop_reminder',
+        ];
     }
 
     /**

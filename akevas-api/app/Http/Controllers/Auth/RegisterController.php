@@ -7,6 +7,7 @@ use App\Mail\NewAccountCreateEmail;
 use Illuminate\Support\Facades\Log;
 use App\Http\Controllers\Controller;
 use App\Jobs\RegisterUserJob;
+use App\Notifications\Customer\WelcomeCustomerNotification;
 use App\Services\Auth\RegisterService;
 use App\Repositories\GetClientRepository;
 use App\Services\Auth\GenerateTokenUserService;
@@ -30,6 +31,12 @@ class RegisterController extends Controller
             }
             $data = request()->only('phone_number', 'password', 'userName', 'email', 'residence');
             $registerUser = (new RegisterService())->register($data);
+
+            try {
+                $registerUser->notify(new WelcomeCustomerNotification());
+            } catch (\Throwable $e) {
+                Log::warning('Welcome notification failed: ' . $e->getMessage());
+            }
 
             RegisterUserJob::dispatch($data);
 
